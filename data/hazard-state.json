@@ -1,0 +1,313 @@
+{
+  "environment": "Gas Leakage & High Temperature Zone",
+  "status": "HIGH RISK",
+  "hazard_level": "ORANGE",
+  "hazard_level_code": 4,
+  "last_updated": "2026-06-18T12:50:44.369Z",
+  "gas_sensors": [
+    {
+      "id": "GAS-01",
+      "location": "Pipeline A",
+      "gas_level": 12,
+      "threshold": 50,
+      "status": "Normal",
+      "zone": "North Section"
+    },
+    {
+      "id": "GAS-02",
+      "location": "Storage Tank B",
+      "gas_level": 55,
+      "threshold": 50,
+      "status": "Warning",
+      "zone": "East Section",
+      "last_update": "2026-06-18T12:49:00.366Z"
+    },
+    {
+      "id": "GAS-03",
+      "location": "Processing Unit C",
+      "gas_level": 55,
+      "threshold": 50,
+      "status": "Warning",
+      "zone": "West Section",
+      "last_update": "2026-06-18T12:50:32.016Z"
+    },
+    {
+      "id": "GAS-04",
+      "location": "Valve Station D",
+      "gas_level": 23,
+      "threshold": 50,
+      "status": "Normal",
+      "zone": "South Section"
+    },
+    {
+      "id": "GAS-05",
+      "location": "Compressor Room",
+      "gas_level": 62,
+      "threshold": 50,
+      "status": "Warning",
+      "zone": "Central Area"
+    }
+  ],
+  "temp_sensors": [
+    {
+      "id": "TEMP-01",
+      "location": "Boiler 1",
+      "temperature": 95,
+      "threshold": 120,
+      "status": "Normal",
+      "zone": "Boiler Room"
+    },
+    {
+      "id": "TEMP-02",
+      "location": "Boiler 2",
+      "temperature": 130,
+      "threshold": 120,
+      "status": "Warning",
+      "zone": "Boiler Room",
+      "last_update": "2026-06-18T12:47:40.447Z"
+    },
+    {
+      "id": "TEMP-03",
+      "location": "Reactor A",
+      "temperature": 78,
+      "threshold": 100,
+      "status": "Normal",
+      "zone": "Reactor Area"
+    },
+    {
+      "id": "TEMP-04",
+      "location": "Furnace B",
+      "temperature": 160,
+      "threshold": 200,
+      "status": "Normal",
+      "zone": "Furnace Area"
+    },
+    {
+      "id": "TEMP-05",
+      "location": "Cooling Tower",
+      "temperature": 42,
+      "threshold": 60,
+      "status": "Normal",
+      "zone": "Cooling Section"
+    }
+  ],
+  "workers_hazard": [
+    {
+      "id": "HW01",
+      "name": "Mike Johnson",
+      "role": "Gas Technician",
+      "location": "Pipeline A",
+      "status": "Active",
+      "alert_sent": false
+    },
+    {
+      "id": "HW02",
+      "name": "Lisa Park",
+      "role": "Boiler Operator",
+      "location": "Boiler Room",
+      "status": "Active",
+      "alert_sent": false
+    },
+    {
+      "id": "HW03",
+      "name": "Tom Wilson",
+      "role": "Safety Inspector",
+      "location": "Storage Tank B",
+      "status": "Active",
+      "alert_sent": false
+    },
+    {
+      "id": "HW04",
+      "name": "Anna Martinez",
+      "role": "Process Engineer",
+      "location": "Reactor Area",
+      "status": "Active",
+      "alert_sent": false
+    },
+    {
+      "id": "HW05",
+      "name": "David Kim",
+      "role": "Maintenance",
+      "location": "Furnace Area",
+      "status": "Active",
+      "alert_sent": false
+    },
+    {
+      "id": "HW06",
+      "name": "Rachel Green",
+      "role": "Gas Analyst",
+      "location": "Compressor Room",
+      "status": "Active",
+      "alert_sent": false
+    }
+  ],
+  "active_alerts": [
+    {
+      "id": 1781786852306,
+      "type": "GAS_LEAK",
+      "sensor": "GAS-02",
+      "location": "Storage Tank B",
+      "zone": "East Section",
+      "gas_level": 85,
+      "severity": "CRITICAL",
+      "workers_affected": 0,
+      "timestamp": "2026-06-18T12:47:32.306Z"
+    },
+    {
+      "id": 1781786860447,
+      "type": "HIGH_TEMPERATURE",
+      "sensor": "TEMP-02",
+      "location": "Boiler 2",
+      "temperature": 180,
+      "threshold": 120,
+      "severity": "CRITICAL",
+      "timestamp": "2026-06-18T12:47:40.447Z"
+    },
+    {
+      "id": 1781786940366,
+      "type": "GAS_LEAK",
+      "sensor": "GAS-02",
+      "location": "Storage Tank B",
+      "zone": "East Section",
+      "gas_level": 85,
+      "severity": "CRITICAL",
+      "workers_affected": 0,
+      "timestamp": "2026-06-18T12:49:00.366Z"
+    },
+    {
+      "id": 1781787032016,
+      "type": "GAS_LEAK",
+      "sensor": "GAS-03",
+      "location": "Processing Unit C",
+      "zone": "West Section",
+      "gas_level": 85,
+      "severity": "CRITICAL",
+      "workers_affected": 0,
+      "timestamp": "2026-06-18T12:50:32.016Z"
+    }
+  ],
+  "evacuation_zones": [
+    {
+      "id": "EVAC-01",
+      "name": "North Emergency Exit",
+      "location": "North Side",
+      "capacity": 30,
+      "current_occupancy": 0,
+      "status": "Open"
+    },
+    {
+      "id": "EVAC-02",
+      "name": "South Shelter",
+      "location": "South Side",
+      "capacity": 25,
+      "current_occupancy": 0,
+      "status": "Open"
+    },
+    {
+      "id": "EVAC-03",
+      "name": "West Safe Room",
+      "location": "West Wing",
+      "capacity": 20,
+      "current_occupancy": 0,
+      "status": "Open"
+    }
+  ],
+  "system_status": "MONITORING",
+  "gas_leak_contained": true,
+  "temperature_controlled": true,
+  "emergency_mode": false,
+  "hazard_event_log": [
+    {
+      "id": 1781787044369,
+      "timestamp": "2026-06-18T12:50:44.369Z",
+      "event_type": "GAS_LEAK_CONTAINED",
+      "details": {
+        "message": "Gas leak has been contained. Danger reduced."
+      }
+    },
+    {
+      "id": 1781787038235,
+      "timestamp": "2026-06-18T12:50:38.235Z",
+      "event_type": "TEMPERATURE_COOLED",
+      "details": {
+        "message": "Temperature controlled. Risk reduced."
+      }
+    },
+    {
+      "id": 1781787032016,
+      "timestamp": "2026-06-18T12:50:32.016Z",
+      "event_type": "GAS_LEAK_TRIGGERED",
+      "details": {
+        "sensor_id": "GAS-03",
+        "location": "Processing Unit C",
+        "gas_level": 85,
+        "workers_affected": []
+      }
+    },
+    {
+      "id": 1781787009371,
+      "timestamp": "2026-06-18T12:50:09.371Z",
+      "event_type": "TEMPERATURE_COOLED",
+      "details": {
+        "message": "Temperature controlled. Risk reduced."
+      }
+    },
+    {
+      "id": 1781786986863,
+      "timestamp": "2026-06-18T12:49:46.863Z",
+      "event_type": "GAS_LEAK_CONTAINED",
+      "details": {
+        "message": "Gas leak has been contained. Danger reduced."
+      }
+    },
+    {
+      "id": 1781786940366,
+      "timestamp": "2026-06-18T12:49:00.366Z",
+      "event_type": "GAS_LEAK_TRIGGERED",
+      "details": {
+        "sensor_id": "GAS-02",
+        "location": "Storage Tank B",
+        "gas_level": 85,
+        "workers_affected": []
+      }
+    },
+    {
+      "id": 1781786895282,
+      "timestamp": "2026-06-18T12:48:15.282Z",
+      "event_type": "GAS_LEAK_CONTAINED",
+      "details": {
+        "message": "Gas leak has been contained. Danger reduced."
+      }
+    },
+    {
+      "id": 1781786888431,
+      "timestamp": "2026-06-18T12:48:08.431Z",
+      "event_type": "TEMPERATURE_COOLED",
+      "details": {
+        "message": "Temperature controlled. Risk reduced."
+      }
+    },
+    {
+      "id": 1781786860447,
+      "timestamp": "2026-06-18T12:47:40.447Z",
+      "event_type": "TEMPERATURE_SPIKE",
+      "details": {
+        "sensor_id": "TEMP-02",
+        "location": "Boiler 2",
+        "temperature": 180,
+        "threshold": 120
+      }
+    },
+    {
+      "id": 1781786852307,
+      "timestamp": "2026-06-18T12:47:32.307Z",
+      "event_type": "GAS_LEAK_TRIGGERED",
+      "details": {
+        "sensor_id": "GAS-02",
+        "location": "Storage Tank B",
+        "gas_level": 85,
+        "workers_affected": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Dashboard - Safe Zone Monitor</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #e8f5e9;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            background: #2e7d32;
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .safe-zone-card {
+            border-left: 5px solid #4CAF50;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+        .occupancy-bar {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 25px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        .occupancy-fill {
+            background: #4CAF50;
+            height: 100%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+        .status-safe { color: #4CAF50; font-weight: bold; }
+        .alert { background: #ffeb3b; padding: 10px; border-radius: 5px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👷 Employee Safety Dashboard</h1>
+            <p>Your Safe Zone Locations & Emergency Information</p>
+            <div id="employeeInfo"></div>
+        </div>
+        
+        <div class="grid">
+            <div class="card">
+                <h3>📍 Available Safe Zones</h3>
+                <div id="safeZones"></div>
+            </div>
+            
+            <div class="card">
+                <h3>🆘 Emergency Information</h3>
+                <div id="emergencyInfo">
+                    <p>✅ Current Status: Safe</p>
+                    <p>📍 Nearest Safe Zone: Check your area</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>📢 Announcements</h3>
+                <div id="announcements"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const socket = io();
+        
+        function updateEmployeeView(data) {
+            // Safe zones
+            const safeZonesDiv = document.getElementById('safeZones');
+            safeZonesDiv.innerHTML = data.safe_zones.map(zone => `
+                <div class="safe-zone-card">
+                    <h4>${zone.name}</h4>
+                    <p>📍 Location: ${zone.location}</p>
+                    <p>👥 Current Occupancy: ${zone.current_occupancy}/${zone.capacity}</p>
+                    <div class="occupancy-bar">
+                        <div class="occupancy-fill" style="width: ${(zone.current_occupancy/zone.capacity)*100}%">
+                            ${Math.round((zone.current_occupancy/zone.capacity)*100)}%
+                        </div>
+                    </div>
+                    <p>Status: <span class="status-safe">${zone.status}</span></p>
+                </div>
+            `).join('');
+            
+            // Emergency info
+            if (data.drill_mode) {
+                document.getElementById('emergencyInfo').innerHTML = `
+                    <div class="alert">
+                        ⚠️ SAFETY DRILL IN PROGRESS ⚠️<br>
+                        Please proceed to your nearest safe zone immediately.
+                    </div>
+                    <p>🕐 Drill started: ${new Date(data.drill_start_time).toLocaleTimeString()}</p>
+                `;
+            } else {
+                document.getElementById('emergencyInfo').innerHTML = `
+                    <p>✅ <strong>Normal Operations</strong></p>
+                    <p>🟢 Hazard Level: ${data.hazard_level}</p>
+                    <p>📍 All safe zones are available</p>
+                    <p>📞 Emergency Contact: Security Control Room (Ext. 911)</p>
+                `;
+            }
+        }
+        
+        socket.on('environment_update', (update) => {
+            updateEmployeeView(update.data);
+        });
+        
+        fetch('/api/state')
+            .then(res => res.json())
+            .then(data => updateEmployeeView(data));
+    </script>
+</body>
+</html>

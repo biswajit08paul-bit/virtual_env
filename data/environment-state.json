@@ -1,0 +1,958 @@
+{
+  "environment": "Normal Operations",
+  "status": "Safe",
+  "hazard_level": "GREEN",
+  "hazard_level_code": 1,
+  "last_updated": "2026-06-18T15:14:59.230Z",
+  "safe_zones": [
+    {
+      "id": "SZ-01",
+      "name": "North Exit",
+      "location": "Ground Floor",
+      "capacity": 20,
+      "current_occupancy": 0,
+      "status": "Open"
+    },
+    {
+      "id": "SZ-02",
+      "name": "South Shelter",
+      "location": "Near Boiler Room",
+      "capacity": 15,
+      "current_occupancy": 0,
+      "status": "Open"
+    },
+    {
+      "id": "SZ-03",
+      "name": "East Wing Break Room",
+      "location": "East Wing",
+      "capacity": 25,
+      "current_occupancy": 0,
+      "status": "Open"
+    },
+    {
+      "id": "SZ-04",
+      "name": "West Emergency Bunker",
+      "location": "West Wing",
+      "capacity": 30,
+      "current_occupancy": 0,
+      "status": "Open"
+    },
+    {
+      "id": "SZ-05",
+      "name": "Control Room",
+      "location": "Central Building",
+      "capacity": 10,
+      "current_occupancy": 0,
+      "status": "Open"
+    }
+  ],
+  "workers": [
+    {
+      "id": "W101",
+      "name": "John Miller",
+      "role": "Assembly Operator",
+      "current_zone": "North Exit",
+      "safe_zone_assigned": "SZ-01",
+      "status": "Active",
+      "last_update": "2026-06-15T07:26:58.786Z"
+    },
+    {
+      "id": "W102",
+      "name": "Sarah Chen",
+      "role": "Boiler Technician",
+      "current_zone": "North Exit",
+      "safe_zone_assigned": "SZ-01",
+      "status": "Active",
+      "last_update": "2026-06-15T07:26:58.786Z"
+    },
+    {
+      "id": "W103",
+      "name": "Ahmed Riaz",
+      "role": "Packaging Lead",
+      "current_zone": "North Exit",
+      "safe_zone_assigned": "SZ-01",
+      "status": "Active",
+      "last_update": "2026-06-15T07:26:58.786Z"
+    },
+    {
+      "id": "W104",
+      "name": "Elena Petrova",
+      "role": "Control Room Operator",
+      "current_zone": "North Exit",
+      "safe_zone_assigned": "SZ-01",
+      "status": "Active",
+      "last_update": "2026-06-15T07:26:58.786Z"
+    },
+    {
+      "id": "W105",
+      "name": "Carlos Mendez",
+      "role": "Warehouse Staff",
+      "current_zone": "North Exit",
+      "safe_zone_assigned": "SZ-01",
+      "status": "Active",
+      "last_update": "2026-06-15T07:26:58.786Z"
+    }
+  ],
+  "event_log": [
+    {
+      "id": 1781786789076,
+      "timestamp": "2026-06-18T12:46:29.076Z",
+      "event_type": "WORKER_REMOVED",
+      "details": {
+        "worker_id": "W329",
+        "worker_name": "New Worker,current_zone"
+      }
+    },
+    {
+      "id": 1781781138847,
+      "timestamp": "2026-06-18T11:12:18.847Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781508418786,
+      "timestamp": "2026-06-15T07:26:58.786Z",
+      "event_type": "GATHER_ALL_TO_SAFE_ZONE",
+      "details": {
+        "safe_zone_id": "SZ-01",
+        "safe_zone_name": "North Exit",
+        "workers_gathered": 6,
+        "workers_list": [
+          {
+            "id": "W101",
+            "name": "John Miller"
+          },
+          {
+            "id": "W102",
+            "name": "Sarah Chen"
+          },
+          {
+            "id": "W103",
+            "name": "Ahmed Riaz"
+          },
+          {
+            "id": "W104",
+            "name": "Elena Petrova"
+          },
+          {
+            "id": "W105",
+            "name": "Carlos Mendez"
+          },
+          {
+            "id": "W329",
+            "name": "New Worker,current_zone"
+          }
+        ],
+        "remaining_capacity": 14
+      }
+    },
+    {
+      "id": 1781508383268,
+      "timestamp": "2026-06-15T07:26:23.268Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781508049870,
+      "timestamp": "2026-06-15T07:20:49.870Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781507964339,
+      "timestamp": "2026-06-15T07:19:24.339Z",
+      "event_type": "GATHER_ALL_TO_SAFE_ZONE",
+      "details": {
+        "safe_zone_id": "SZ-02",
+        "safe_zone_name": "South Shelter",
+        "workers_gathered": 6,
+        "workers_list": [
+          {
+            "id": "W101",
+            "name": "John Miller"
+          },
+          {
+            "id": "W102",
+            "name": "Sarah Chen"
+          },
+          {
+            "id": "W103",
+            "name": "Ahmed Riaz"
+          },
+          {
+            "id": "W104",
+            "name": "Elena Petrova"
+          },
+          {
+            "id": "W105",
+            "name": "Carlos Mendez"
+          },
+          {
+            "id": "W329",
+            "name": "New Worker,current_zone"
+          }
+        ],
+        "remaining_capacity": 9
+      }
+    },
+    {
+      "id": 1781507934053,
+      "timestamp": "2026-06-15T07:18:54.053Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501760564,
+      "timestamp": "2026-06-15T05:36:00.564Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501760342,
+      "timestamp": "2026-06-15T05:36:00.342Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501760169,
+      "timestamp": "2026-06-15T05:36:00.169Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501759984,
+      "timestamp": "2026-06-15T05:35:59.984Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501759787,
+      "timestamp": "2026-06-15T05:35:59.787Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501759604,
+      "timestamp": "2026-06-15T05:35:59.604Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501759428,
+      "timestamp": "2026-06-15T05:35:59.428Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501759251,
+      "timestamp": "2026-06-15T05:35:59.251Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501759077,
+      "timestamp": "2026-06-15T05:35:59.077Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501758898,
+      "timestamp": "2026-06-15T05:35:58.898Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501758729,
+      "timestamp": "2026-06-15T05:35:58.729Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501746478,
+      "timestamp": "2026-06-15T05:35:46.478Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501744937,
+      "timestamp": "2026-06-15T05:35:44.937Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501744385,
+      "timestamp": "2026-06-15T05:35:44.385Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501744168,
+      "timestamp": "2026-06-15T05:35:44.168Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501743985,
+      "timestamp": "2026-06-15T05:35:43.985Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501743781,
+      "timestamp": "2026-06-15T05:35:43.781Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501743467,
+      "timestamp": "2026-06-15T05:35:43.467Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501741889,
+      "timestamp": "2026-06-15T05:35:41.889Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501738770,
+      "timestamp": "2026-06-15T05:35:38.770Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501727925,
+      "timestamp": "2026-06-15T05:35:27.925Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501717210,
+      "timestamp": "2026-06-15T05:35:17.210Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501693036,
+      "timestamp": "2026-06-15T05:34:53.036Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501656745,
+      "timestamp": "2026-06-15T05:34:16.745Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501627141,
+      "timestamp": "2026-06-15T05:33:47.141Z",
+      "event_type": "GATHER_ALL_TO_SAFE_ZONE",
+      "details": {
+        "safe_zone_id": "SZ-04",
+        "safe_zone_name": "West Emergency Bunker",
+        "workers_gathered": 6,
+        "workers_list": [
+          {
+            "id": "W101",
+            "name": "John Miller"
+          },
+          {
+            "id": "W102",
+            "name": "Sarah Chen"
+          },
+          {
+            "id": "W103",
+            "name": "Ahmed Riaz"
+          },
+          {
+            "id": "W104",
+            "name": "Elena Petrova"
+          },
+          {
+            "id": "W105",
+            "name": "Carlos Mendez"
+          },
+          {
+            "id": "W329",
+            "name": "New Worker,current_zone"
+          }
+        ],
+        "remaining_capacity": 24
+      }
+    },
+    {
+      "id": 1781501585522,
+      "timestamp": "2026-06-15T05:33:05.522Z",
+      "event_type": "GATHER_ALL_TO_SAFE_ZONE",
+      "details": {
+        "safe_zone_id": "SZ-03",
+        "safe_zone_name": "East Wing Break Room",
+        "workers_gathered": 6,
+        "workers_list": [
+          {
+            "id": "W101",
+            "name": "John Miller"
+          },
+          {
+            "id": "W102",
+            "name": "Sarah Chen"
+          },
+          {
+            "id": "W103",
+            "name": "Ahmed Riaz"
+          },
+          {
+            "id": "W104",
+            "name": "Elena Petrova"
+          },
+          {
+            "id": "W105",
+            "name": "Carlos Mendez"
+          },
+          {
+            "id": "W329",
+            "name": "New Worker,current_zone"
+          }
+        ],
+        "remaining_capacity": 19
+      }
+    },
+    {
+      "id": 1781501485120,
+      "timestamp": "2026-06-15T05:31:25.120Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501484906,
+      "timestamp": "2026-06-15T05:31:24.906Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501484708,
+      "timestamp": "2026-06-15T05:31:24.708Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501484504,
+      "timestamp": "2026-06-15T05:31:24.504Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501484306,
+      "timestamp": "2026-06-15T05:31:24.306Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501484102,
+      "timestamp": "2026-06-15T05:31:24.102Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501483913,
+      "timestamp": "2026-06-15T05:31:23.913Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501483717,
+      "timestamp": "2026-06-15T05:31:23.717Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501483531,
+      "timestamp": "2026-06-15T05:31:23.531Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501483329,
+      "timestamp": "2026-06-15T05:31:23.329Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501483112,
+      "timestamp": "2026-06-15T05:31:23.112Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501482883,
+      "timestamp": "2026-06-15T05:31:22.883Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501482672,
+      "timestamp": "2026-06-15T05:31:22.672Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501479039,
+      "timestamp": "2026-06-15T05:31:19.039Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501478125,
+      "timestamp": "2026-06-15T05:31:18.125Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501476720,
+      "timestamp": "2026-06-15T05:31:16.720Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501474645,
+      "timestamp": "2026-06-15T05:31:14.645Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501463882,
+      "timestamp": "2026-06-15T05:31:03.882Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501455075,
+      "timestamp": "2026-06-15T05:30:55.075Z",
+      "event_type": "GATHER_ALL_TO_SAFE_ZONE",
+      "details": {
+        "safe_zone_id": "SZ-01",
+        "safe_zone_name": "North Exit",
+        "workers_gathered": 6,
+        "workers_list": [
+          {
+            "id": "W101",
+            "name": "John Miller"
+          },
+          {
+            "id": "W102",
+            "name": "Sarah Chen"
+          },
+          {
+            "id": "W103",
+            "name": "Ahmed Riaz"
+          },
+          {
+            "id": "W104",
+            "name": "Elena Petrova"
+          },
+          {
+            "id": "W105",
+            "name": "Carlos Mendez"
+          },
+          {
+            "id": "W329",
+            "name": "New Worker,current_zone"
+          }
+        ],
+        "remaining_capacity": 14
+      }
+    },
+    {
+      "id": 1781501413975,
+      "timestamp": "2026-06-15T05:30:13.975Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781501411103,
+      "timestamp": "2026-06-15T05:30:11.103Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781501391634,
+      "timestamp": "2026-06-15T05:29:51.634Z",
+      "event_type": "GATHER_ALL_TO_SAFE_ZONE",
+      "details": {
+        "safe_zone_id": "SZ-04",
+        "safe_zone_name": "West Emergency Bunker",
+        "workers_gathered": 6,
+        "workers_list": [
+          {
+            "id": "W101",
+            "name": "John Miller"
+          },
+          {
+            "id": "W102",
+            "name": "Sarah Chen"
+          },
+          {
+            "id": "W103",
+            "name": "Ahmed Riaz"
+          },
+          {
+            "id": "W104",
+            "name": "Elena Petrova"
+          },
+          {
+            "id": "W105",
+            "name": "Carlos Mendez"
+          },
+          {
+            "id": "W329",
+            "name": "New Worker,current_zone"
+          }
+        ],
+        "remaining_capacity": 24
+      }
+    },
+    {
+      "id": 1781501375446,
+      "timestamp": "2026-06-15T05:29:35.446Z",
+      "event_type": "GATHER_ALL_TO_SAFE_ZONE",
+      "details": {
+        "safe_zone_id": "SZ-01",
+        "safe_zone_name": "North Exit",
+        "workers_gathered": 5,
+        "workers_list": [
+          {
+            "id": "W102",
+            "name": "Sarah Chen"
+          },
+          {
+            "id": "W103",
+            "name": "Ahmed Riaz"
+          },
+          {
+            "id": "W104",
+            "name": "Elena Petrova"
+          },
+          {
+            "id": "W105",
+            "name": "Carlos Mendez"
+          },
+          {
+            "id": "W329",
+            "name": "New Worker,current_zone"
+          }
+        ],
+        "remaining_capacity": 15
+      }
+    },
+    {
+      "id": 1781499104137,
+      "timestamp": "2026-06-15T04:51:44.137Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781499051548,
+      "timestamp": "2026-06-15T04:50:51.548Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781498977935,
+      "timestamp": "2026-06-15T04:49:37.935Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781498971146,
+      "timestamp": "2026-06-15T04:49:31.146Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781498969830,
+      "timestamp": "2026-06-15T04:49:29.830Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781498968371,
+      "timestamp": "2026-06-15T04:49:28.371Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781498966812,
+      "timestamp": "2026-06-15T04:49:26.812Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781498953971,
+      "timestamp": "2026-06-15T04:49:13.971Z",
+      "event_type": "WORKER_ADDED",
+      "details": {
+        "worker_id": "W329",
+        "worker_name": "New Worker,current_zone"
+      }
+    },
+    {
+      "id": 1781498909170,
+      "timestamp": "2026-06-15T04:48:29.170Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781498906198,
+      "timestamp": "2026-06-15T04:48:26.198Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1781498899608,
+      "timestamp": "2026-06-15T04:48:19.608Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1781497720614,
+      "timestamp": "2026-06-15T04:28:40.614Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1780740464376,
+      "timestamp": "2026-06-06T10:07:44.376Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1780740051045,
+      "timestamp": "2026-06-06T10:00:51.045Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1780740006001,
+      "timestamp": "2026-06-06T10:00:06.001Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1780739990418,
+      "timestamp": "2026-06-06T09:59:50.418Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    },
+    {
+      "id": 1780739984760,
+      "timestamp": "2026-06-06T09:59:44.760Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": false,
+        "status": "Safe"
+      }
+    },
+    {
+      "id": 1780739962197,
+      "timestamp": "2026-06-06T09:59:22.197Z",
+      "event_type": "DRILL_MODE_CHANGED",
+      "details": {
+        "drill_mode": true,
+        "status": "Drill in Progress"
+      }
+    }
+  ],
+  "drill_mode": false,
+  "drill_start_time": null
+}

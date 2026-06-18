@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gas Leakage & High Temperature - Hazard Monitor</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+        
+        #header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.85);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            border-left: 4px solid #e74c3c;
+        }
+        
+        #header .title { font-size: 18px; font-weight: bold; }
+        #header .subtitle { font-size: 12px; color: #aaa; }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .status-critical { background: #e74c3c; color: white; }
+        .status-warning { background: #f39c12; color: white; }
+        .status-safe { background: #27ae60; color: white; }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            pointer-events: auto;
+        }
+        
+        button {
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        
+        button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        button.danger { background: #e74c3c; }
+        button.warning { background: #f39c12; }
+        button.success { background: #27ae60; }
+        button.info { background: #3498db; }
+        
+        #statusPanel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 15px;
+            width: 280px;
+            color: white;
+            font-size: 12px;
+            pointer-events: none;
+        }
+        
+        #statusPanel .stat { 
+            display: flex; 
+            justify-content: space-between; 
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        #statusPanel .stat .label { color: #aaa; }
+        #statusPanel .stat .value { font-weight: bold; }
+        .value-critical { color: #e74c3c; }
+        .value-warning { color: #f39c12; }
+        .value-safe { color: #27ae60; }
+        
+        #sensorPanel {
+            position: absolute;
+            bottom: 100px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 12px;
+            width: 250px;
+            color: white;
+            font-size: 11px;
+            pointer-events: none;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .sensor-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 8px;
+            margin: 2px 0;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.05);
+        }
+        
+        .sensor-critical { background: rgba(231, 76, 60, 0.3); border-left: 3px solid #e74c3c; }
+        .sensor-warning { background: rgba(243, 156, 18, 0.3); border-left: 3px solid #f39c12; }
+        .sensor-normal { background: rgba(39, 174, 96, 0.2); border-left: 3px solid #27ae60; }
+        
+        #commandResult {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-size: 12px;
+            pointer-events: none;
+            display: none;
+            white-space: nowrap;
+        }
+        
+        .instruction {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <div class="title">☣️ Gas Leakage & High Temperature Zone</div>
+        <div class="subtitle">Real-Time Hazard Monitoring System</div>
+        <span id="statusBadge" class="status-badge status-critical">CRITICAL</span>
+    </div>
+    
+    <div id="statusPanel">
+        <h4 style="margin:0 0 8px 0;color:#e74c3c;">⚠️ HAZARD STATUS</h4>
+        <div class="stat"><span class="label">Environment</span><span id="envName">Gas Leakage Zone</span></div>
+        <div class="stat"><span class="label">Status</span><span id="envStatus" class="value-critical">CRITICAL</span></div>
+        <div class="stat"><span class="label">Hazard Level</span><span id="hazardLevel" class="value-critical">🔴 RED</span></div>
+        <div class="stat"><span class="label">Emergency Mode</span><span id="emergencyMode">ACTIVE</span></div>
+        <div class="stat"><span class="label">Workers in Danger</span><span id="workersInDanger">0</span></div>
+        <div class="stat"><span class="label">Gas Leak Contained</span><span id="gasContained">❌ No</span></div>
+        <div class="stat"><span class="label">Temperature Controlled</span><span id="tempControlled">❌ No</span></div>
+    </div>
+    
+    <div id="sensorPanel">
+        <h4 style="margin:0 0 8px 0;color:#f39c12;">📡 SENSOR STATUS</h4>
+        <div id="sensorList"></div>
+    </div>
+    
+    <div id="controls">
+        <button class="danger" onclick="triggerGasLeak()">☣️ Trigger Gas Leak</button>
+        <button class="danger" onclick="increaseTemperature()">🔥 Spike Temperature</button>
+        <button class="warning" onclick="evacuateWorkers()">🚨 Evacuate Workers</button>
+        <button class="success" onclick="containGasLeak()">✅ Contain Gas Leak</button>
+        <button class="success" onclick="coolDownTemp()">❄️ Cool Down</button>
+        <button class="info" onclick="getHazardStatus()">📊 Get Status</button>
+        <button class="warning" onclick="resetCamera()">🎥 Reset Camera</button>
+    </div>
+    
+    <div id="commandResult"></div>
+    <div class="instruction">🖱️ Drag to rotate | Scroll to zoom</div>
+
+    <!-- Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+        
+        const socket = io();
+        
+        // --- 3D Setup ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a0a0a);
+        scene.fog = new THREE.FogExp2(0x1a0a0a, 0.005);
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(20, 15, 25);
+        camera.lookAt(0, 0, 0);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+        
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+        
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.rotateSpeed = 1;
+        controls.zoomSpeed = 1.2;
+        
+        // --- Lighting ---
+        const ambientLight = new THREE.AmbientLight(0x442222);
+        scene.add(ambientLight);
+        
+        const sunLight = new THREE.DirectionalLight(0xff6644, 0.8);
+        sunLight.position.set(5, 15, 10);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        scene.add(sunLight);
+        
+        const fillLight = new THREE.PointLight(0xff4400, 0.3);
+        fillLight.position.set(0, -5, 0);
+        scene.add(fillLight);
+        
+        const redLight = new THREE.PointLight(0xff0000, 0.2);
+        redLight.position.set(0, 10, 0);
+        scene.add(redLight);
+        
+        // --- Ground ---
+        const gridHelper = new THREE.GridHelper(40, 20, 0xff4422, 0x662211);
+        gridHelper.position.y = -0.5;
+        scene.add(gridHelper);
+        
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x2a1a1a, roughness: 0.8 });
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(35, 35), groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.5;
+        ground.receiveShadow = true;
+        scene.add(ground);
+        
+        // --- Hazard Zones ---
+        // Gas Leak Zone (red/orange area)
+        const gasZoneMat = new THREE.MeshStandardMaterial({ 
+            color: 0xff2200, 
+            transparent: true, 
+            opacity: 0.15,
+            emissive: 0xff0000,
+            emissiveIntensity: 0.3
+        });
+        const gasZone = new THREE.Mesh(new THREE.CircleGeometry(5, 32), gasZoneMat);
+        gasZone.rotation.x = -Math.PI / 2;
+        gasZone.position.set(-4, -0.4, -2);
+        scene.add(gasZone);
+        
+        // Gas pipes
+        const pipeMat = new THREE.MeshStandardMaterial({ color: 0x886644, metalness: 0.7, roughness: 0.3 });
+        const pipes = [
+            { pos: [-8, 0, -4], rot: 0 },
+            { pos: [-4, 0, -6], rot: 0.3 },
+            { pos: [-6, 0, -1], rot: -0.2 },
+            { pos: [-2, 0, -3], rot: 0.5 }
+        ];
+        pipes.forEach(p => {
+            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 3, 8), pipeMat);
+            pipe.position.set(p.pos[0], p.pos[1], p.pos[2]);
+            pipe.rotation.z = p.rot;
+            pipe.castShadow = true;
+            scene.add(pipe);
+        });
+        
+        // High Temperature Zone (orange/red area)
+        const tempZoneMat = new THREE.MeshStandardMaterial({ 
+            color: 0xff4400, 
+            transparent: true, 
+            opacity: 0.12,
+            emissive: 0xff4400,
+            emissiveIntensity: 0.2
+        });
+        const tempZone = new THREE.Mesh(new THREE.CircleGeometry(4, 32), tempZoneMat);
+        tempZone.rotation.x = -Math.PI / 2;
+        tempZone.position.set(5, -0.4, 4);
+        scene.add(tempZone);
+        
+        // Boilers
+        const boilerMat = new THREE.MeshStandardMaterial({ color: 0xcc8833, metalness: 0.8, roughness: 0.3 });
+        const boilerPositions = [
+            { x: 4, z: 3, scale: 1 },
+            { x: 6, z: 5, scale: 0.8 },
+            { x: 3, z: 6, scale: 0.9 }
+        ];
+        boilerPositions.forEach(b => {
+            const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.8 * b.scale, 0.9 * b.scale, 1.5 * b.scale, 12), boilerMat);
+            boiler.position.set(b.x, -0.1, b.z);
+            boiler.castShadow = true;
+            boiler.receiveShadow = true;
+            scene.add(boiler);
+            
+            // Fire glow
+            const fireMat = new THREE.MeshBasicMaterial({ color: 0xff4400, transparent: true, opacity: 0.1 });
+            const fire = new THREE.Mesh(new THREE.SphereGeometry(0.4 * b.scale, 8, 8), fireMat);
+            fire.position.set(b.x, 0.2, b.z);
+            scene.add(fire);
+        });
+        
+        // --- Gas Sensor Objects ---
+        const gasSensors = {};
+        const gasPositions = {
+            'GAS-01': { x: -7, z: -3, label: 'Pipeline A' },
+            'GAS-02': { x: -3, z: -5, label: 'Storage Tank B' },
+            'GAS-03': { x: -5, z: 1, label: 'Processing C' },
+            'GAS-04': { x: -1, z: -2, label: 'Valve Station D' },
+            'GAS-05': { x: -4, z: 0, label: 'Compressor Rm' }
+        };
+        
+        Object.entries(gasPositions).forEach(([id, pos]) => {
+            const group = new THREE.Group();
+            
+            // Base
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x666688, metalness: 0.5 });
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.5, 8), baseMat);
+            base.position.y = 0.25;
+            group.add(base);
+            
+            // Sensor head
+            const headMat = new THREE.MeshStandardMaterial({ color: 0x44ff44, emissive: 0x44ff44, emissiveIntensity: 0.3 });
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), headMat);
+            head.position.y = 0.6;
+            group.add(head);
+            
+            // Gas cloud (particles effect)
+            const cloudMat = new THREE.PointsMaterial({ 
+                color: 0xff4444, 
+                size: 0.1, 
+                transparent: true, 
+                opacity: 0.3 
+            });
+            const cloudPositions = new Float32Array(20 * 3);
+            for (let i = 0; i < 20; i++) {
+                cloudPositions[i*3] = (Math.random() - 0.5) * 1.5;
+                cloudPositions[i*3+1] = (Math.random() - 0.5) * 1.5 + 0.3;
+                cloudPositions[i*3+2] = (Math.random() - 0.5) * 1.5;
+            }
+            const cloudGeo = new THREE.BufferGeometry();
+            cloudGeo.setAttribute('position', new THREE.BufferAttribute(cloudPositions, 3));
+            const cloud = new THREE.Points(cloudGeo, cloudMat);
+            group.add(cloud);
+            
+            group.position.set(pos.x, -0.2, pos.z);
+            scene.add(group);
+            
+            // Label
+            const div = document.createElement('div');
+            div.textContent = `${id}\n${pos.label}`;
+            div.style.backgroundColor = 'rgba(0,0,0,0.8)';
+            div.style.color = '#ff4444';
+            div.style.padding = '2px 8px';
+            div.style.borderRadius = '8px';
+            div.style.fontSize = '10px';
+            div.style.border = '1px solid #ff4444';
+            div.style.textAlign = 'center';
+            div.style.whiteSpace = 'pre-line';
+            const label = new CSS2DObject(div);
+            label.position.set(pos.x, 1.2, pos.z);
+            scene.add(label);
+            
+            gasSensors[id] = { group, head, cloud, label, position: pos };
+        });
+        
+        // --- Temperature Sensor Objects ---
+        const tempSensors = {};
+        const tempPositions = {
+            'TEMP-01': { x: 3, z: 2, label: 'Boiler 1' },
+            'TEMP-02': { x: 5, z: 4, label: 'Boiler 2' },
+            'TEMP-03': { x: 7, z: 2, label: 'Reactor A' },
+            'TEMP-04': { x: 4, z: 6, label: 'Furnace B' },
+            'TEMP-05': { x: 6, z: 0, label: 'Cooling Tower' }
+        };
+        
+        Object.entries(tempPositions).forEach(([id, pos]) => {
+            const group = new THREE.Group();
+            
+            // Base
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x666688, metalness: 0.5 });
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.5, 8), baseMat);
+            base.position.y = 0.25;
+            group.add(base);
+            
+            // Thermometer
+            const tempMat = new THREE.MeshStandardMaterial({ color: 0xff6600, emissive: 0xff4400, emissiveIntensity: 0.2 });
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.1), tempMat);
+            bar.position.y = 0.6;
+            group.add(bar);
+            
+            // Top bulb
+            const bulbMat = new THREE.MeshStandardMaterial({ color: 0xff3333, emissive: 0xff0000, emissiveIntensity: 0.2 });
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), bulbMat);
+            bulb.position.y = 1.1;
+            group.add(bulb);
+            
+            group.position.set(pos.x, -0.2, pos.z);
+            scene.add(group);
+            
+            // Label
+            const div = document.createElement('div');
+            div.textContent = `${id}\n${pos.label}`;
+            div.style.backgroundColor = 'rgba(0,0,0,0.8)';
+            div.style.color = '#ff8800';
+            div.style.padding = '2px 8px';
+            div.style.borderRadius = '8px';
+            div.style.fontSize = '10px';
+            div.style.border = '1px solid #ff8800';
+            div.style.textAlign = 'center';
+            div.style.whiteSpace = 'pre-line';
+            const label = new CSS2DObject(div);
+            label.position.set(pos.x, 1.4, pos.z);
+            scene.add(label);
+            
+            tempSensors[id] = { group, bar, bulb, label, position: pos };
+        });
+        
+        // --- Worker representations (hazard zone) ---
+        const hazardWorkers = {};
+        const workerHazardPositions = {
+            'HW01': { x: -6, z: -3, color: 0xff6666 },
+            'HW02': { x: 5, z: 4, color: 0xff8833 },
+            'HW03': { x: -3, z: -5, color: 0xff4466 },
+            'HW04': { x: 7, z: 2, color: 0xffaa44 },
+            'HW05': { x: 4, z: 6, color: 0xff5555 },
+            'HW06': { x: -4, z: 0, color: 0xff7777 }
+        };
+        
+        function createHazardWorker(id, name, color) {
+            const group = new THREE.Group();
+            
+            // Body
+            const bodyMat = new THREE.MeshStandardMaterial({ color: color, metalness: 0.2, roughness: 0.4 });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.6, 8), bodyMat);
+            body.position.y = 0.3;
+            body.castShadow = true;
+            group.add(body);
+            
+            // Head
+            const headMat = new THREE.MeshStandardMaterial({ color: 0xffccaa });
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), headMat);
+            head.position.y = 0.7;
+            head.castShadow = true;
+            group.add(head);
+            
+            // Helmet (hazard)
+            const hatMat = new THREE.MeshStandardMaterial({ color: 0xffaa33 });
+            const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.12, 8), hatMat);
+            hat.position.y = 0.92;
+            group.add(hat);
+            
+            // Warning glow
+            const glowMat = new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.1 });
+            const glow = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 8), glowMat);
+            glow.position.y = 0.3;
+            group.add(glow);
+            
+            // Label
+            const div = document.createElement('div');
+            div.textContent = name;
+            div.style.backgroundColor = 'rgba(200,0,0,0.7)';
+            div.style.color = 'white';
+            div.style.padding = '2px 8px';
+            div.style.borderRadius = '12px';
+            div.style.fontSize = '10px';
+            div.style.border = '1px solid #ff0000';
+            const label = new CSS2DObject(div);
+            label.position.set(0, 1.0, 0);
+            group.add(label);
+            
+            return group;
+        }
+        
+        // Add workers
+        Object.entries(workerHazardPositions).forEach(([id, pos]) => {
+            const worker = createHazardWorker(id, id, pos.color);
+            worker.position.set(pos.x, -0.2, pos.z);
+            scene.add(worker);
+            hazardWorkers[id] = { mesh: worker, position: pos };
+        });
+        
+        // --- Update functions ---
+        function updateUIFromState(state) {
+            // Update status badge
+            const badge = document.getElementById('statusBadge');
+            badge.textContent = state.status;
+            badge.className = `status-badge ${state.status === 'CRITICAL' ? 'status-critical' : state.status === 'HIGH RISK' ? 'status-warning' : 'status-safe'}`;
+            
+            // Update status panel
+            document.getElementById('envName').textContent = state.environment;
+            document.getElementById('envStatus').textContent = state.status;
+            document.getElementById('envStatus').className = state.status === 'CRITICAL' ? 'value-critical' : 'value-warning';
+            document.getElementById('hazardLevel').textContent = state.hazard_level;
+            document.getElementById('emergencyMode').textContent = state.emergency_mode ? '🔴 ACTIVE' : '🟢 INACTIVE';
+            document.getElementById('workersInDanger').textContent = state.workers_hazard.filter(w => w.status === 'DANGER').length;
+            document.getElementById('gasContained').textContent = state.gas_leak_contained ? '✅ Yes' : '❌ No';
+            document.getElementById('tempControlled').textContent = state.temperature_controlled ? '✅ Yes' : '❌ No';
+            
+            // Update sensor list
+            const sensorList = document.getElementById('sensorList');
+            let html = '';
+            
+            // Gas sensors
+            state.gas_sensors.forEach(s => {
+                const statusClass = s.status === 'CRITICAL' ? 'sensor-critical' : s.status === 'Warning' ? 'sensor-warning' : 'sensor-normal';
+                html += `
+                    <div class="sensor-item ${statusClass}">
+                        <span>☣️ ${s.id} ${s.location}</span>
+                        <span>${s.gas_level}%</span>
+                    </div>
+                `;
+            });
+            
+            // Temperature sensors
+            state.temp_sensors.forEach(s => {
+                const statusClass = s.status === 'CRITICAL' ? 'sensor-critical' : s.status === 'Warning' ? 'sensor-warning' : 'sensor-normal';
+                html += `
+                    <div class="sensor-item ${statusClass}">
+                        <span>🔥 ${s.id} ${s.location}</span>
+                        <span>${s.temperature}°C</span>
+                    </div>
+                `;
+            });
+            
+            sensorList.innerHTML = html;
+            
+            // Update 3D sensors
+            state.gas_sensors.forEach(s => {
+                const obj = gasSensors[s.id];
+                if (obj) {
+                    const color = s.status === 'CRITICAL' ? 0xff0000 : s.status === 'Warning' ? 0xff8800 : 0x44ff44;
+                    obj.head.material.color.setHex(color);
+                    obj.head.material.emissive.setHex(color);
+                    obj.head.material.emissiveIntensity = s.status === 'CRITICAL' ? 0.8 : 0.3;
+                    
+                    // Update label
+                    obj.label.element.textContent = `${s.id}\n${s.location}\n${s.gas_level}%`;
+                    obj.label.element.style.color = s.status === 'CRITICAL' ? '#ff0000' : '#ff8800';
+                }
+            });
+            
+            state.temp_sensors.forEach(s => {
+                const obj = tempSensors[s.id];
+                if (obj) {
+                    const color = s.status === 'CRITICAL' ? 0xff0000 : s.status === 'Warning' ? 0xff8800 : 0x44ff44;
+                    obj.bar.material.color.setHex(color);
+                    obj.bulb.material.color.setHex(color);
+                    obj.bulb.material.emissive.setHex(color);
+                    
+                    // Update label
+                    obj.label.element.textContent = `${s.id}\n${s.location}\n${s.temperature}°C`;
+                    obj.label.element.style.color = s.status === 'CRITICAL' ? '#ff0000' : '#ff8800';
+                    
+                    // Scale bar based on temperature
+                    const scale = Math.min(1, s.temperature / s.threshold);
+                    obj.bar.scale.y = 0.5 + scale * 0.8;
+                }
+            });
+            
+            // Update workers
+            state.workers_hazard.forEach(w => {
+                const worker = hazardWorkers[w.id];
+                if (worker) {
+                    const color = w.status === 'DANGER' ? 0xff0000 : w.status === 'EVACUATED' ? 0x44ff44 : 0xff6666;
+                    worker.mesh.children[0].material.color.setHex(color);
+                    
+                    // Update label
+                    worker.mesh.children[worker.mesh.children.length - 1].element.textContent = 
+                        `${w.name} (${w.status})`;
+                }
+            });
+        }
+        
+        // --- Socket events ---
+        socket.on('hazard_update', (update) => {
+            if (update.data) {
+                updateUIFromState(update.data);
+            }
+        });
+        
+        socket.on('hazard_command_response', (response) => {
+            const resultDiv = document.getElementById('commandResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = `✅ ${JSON.stringify(response.result).substring(0, 100)}...`;
+            setTimeout(() => {
+                resultDiv.style.display = 'none';
+            }, 3000);
+        });
+        
+        // Initial fetch
+        fetch('/api/hazard/state')
+            .then(res => res.json())
+            .then(data => updateUIFromState(data));
+        
+        // --- Window functions ---
+        window.triggerGasLeak = function() {
+            const sensorId = prompt('Enter gas sensor ID (GAS-01 to GAS-05):', 'GAS-02');
+            if (!sensorId) return;
+            const level = prompt('Enter gas level (0-100):', '85');
+            
+            fetch('/api/hazard/command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    command: 'trigger_gas_leak', 
+                    params: { sensor_id: sensorId, gas_level: parseInt(level) || 85 }
+                })
+            }).then(res => res.json()).then(data => {
+                alert(data.response ? data.response.message : data.message);
+            });
+        };
+        
+        window.increaseTemperature = function() {
+            const sensorId = prompt('Enter temperature sensor ID (TEMP-01 to TEMP-05):', 'TEMP-02');
+            if (!sensorId) return;
+            const temp = prompt('Enter temperature (°C):', '180');
+            
+            fetch('/api/hazard/command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    command: 'increase_temperature', 
+                    params: { sensor_id: sensorId, temperature: parseInt(temp) || 180 }
+                })
+            }).then(res => res.json()).then(data => {
+                alert(data.response ? data.response.message : data.message);
+            });
+        };
+        
+        window.evacuateWorkers = function() {
+            const evacZone = prompt('Enter evacuation zone (EVAC-01, EVAC-02, EVAC-03):', 'EVAC-01');
+            if (!evacZone) return;
+            
+            fetch('/api/hazard/command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    command: 'evacuate_workers', 
+                    params: { evac_zone_id: evacZone }
+                })
+            }).then(res => res.json()).then(data => {
+                alert(data.response ? data.response.message : data.message);
+            });
+        };
+        
+        window.containGasLeak = function() {
+            fetch('/api/hazard/command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ command: 'contain_gas_leak', params: {} })
+            }).then(res => res.json()).then(data => {
+                alert(data.response ? data.response.message : data.message);
+            });
+        };
+        
+        window.coolDownTemp = function() {
+            fetch('/api/hazard/command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ command: 'cool_down_temperature', params: {} })
+            }).then(res => res.json()).then(data => {
+                alert(data.response ? data.response.message : data.message);
+            });
+        };
+        
+        window.getHazardStatus = function() {
+            fetch('/api/hazard/command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ command: 'get_hazard_status', params: {} })
+            }).then(res => res.json()).then(data => {
+                const resultDiv = document.getElementById('commandResult');
+                resultDiv.style.display = 'block';
+                resultDiv.textContent = JSON.stringify(data.response, null, 2);
+                setTimeout(() => {
+                    resultDiv.style.display = 'none';
+                }, 5000);
+            });
+        };
+        
+        window.resetCamera = function() {
+            camera.position.set(20, 15, 25);
+            controls.target.set(0, 0, 0);
+            controls.update();
+        };
+        
+        // --- Animation loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        
+        animate();
+        
+        // Resize handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

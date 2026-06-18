@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industrial Safety Command Center</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a1a;
+            min-height: 100vh;
+            padding: 20px;
+            background-image: 
+                radial-gradient(ellipse at 10% 20%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 90% 80%, rgba(118, 75, 162, 0.15) 0%, transparent 50%),
+                linear-gradient(135deg, #0a0a1a 0%, #1a0a2a 100%);
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 10px; }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.05));
+            pointer-events: none;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-title .icon {
+            font-size: 32px;
+            animation: pulse-icon 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-icon {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .header-title h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
+            background-size: 300% 300%;
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradient-shift 4s ease-in-out infinite;
+            letter-spacing: 1px;
+        }
+
+        @keyframes gradient-shift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .header-title .subtitle {
+            font-size: 13px;
+            color: rgba(255,255,255,0.5);
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* ===== ENVIRONMENT SWITCHER ===== */
+        .env-switcher {
+            display: flex;
+            background: rgba(255,255,255,0.06);
+            border-radius: 14px;
+            padding: 4px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .env-btn {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            background: transparent;
+            color: rgba(255,255,255,0.5);
+            position: relative;
+            letter-spacing: 0.5px;
+        }
+
+        .env-btn:hover {
+            color: rgba(255,255,255,0.8);
+            transform: translateY(-1px);
+        }
+
+        .env-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .env-btn .badge {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: blink-badge 1.5s ease-in-out infinite;
+        }
+
+        .env-btn .badge.green { background: #4CAF50; }
+        .env-btn .badge.red { background: #e74c3c; }
+
+        @keyframes blink-badge {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ===== STATUS BADGE ===== */
+        .status-badge-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            transition: all 0.5s ease;
+            animation: glow-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes glow-pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(76, 175, 80, 0.2); }
+            50% { box-shadow: 0 0 40px rgba(76, 175, 80, 0.4); }
+        }
+
+        .status-badge.safe {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4CAF50;
+            border: 1px solid rgba(76, 175, 80, 0.3);
+        }
+
+        .status-badge.critical {
+            background: rgba(231, 76, 60, 0.2);
+            color: #e74c3c;
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            animation: glow-critical 1s ease-in-out infinite;
+        }
+
+        @keyframes glow-critical {
+            0%, 100% { box-shadow: 0 0 20px rgba(231, 76, 60, 0.2); }
+            50% { box-shadow: 0 0 60px rgba(231, 76, 60, 0.6); }
+        }
+
+        .status-badge .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-badge .dot.green { background: #4CAF50; }
+        .status-badge .dot.red { background: #e74c3c; animation: blink-dot 0.8s ease-in-out infinite; }
+
+        @keyframes blink-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+
+        .last-updated {
+            font-size: 11px;
+            color: rgba(255,255,255,0.3);
+            font-weight: 300;
+        }
+
+        /* ===== GRID ===== */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 18px;
+            padding: 22px 24px;
+            border: 1px solid rgba(255,255,255,0.06);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(102, 126, 234, 0.2);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .card-header h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: rgba(255,255,255,0.8);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .card-header .count {
+            font-size: 12px;
+            color: rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.05);
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        /* ===== SAFE ZONES ===== */
+        .safe-zone-item {
+            background: rgba(255,255,255,0.04);
+            padding: 12px 14px;
+            margin: 8px 0;
+            border-radius: 12px;
+            border-left: 3px solid #4CAF50;
+            transition: all 0.3s ease;
+        }
+
+        .safe-zone-item:hover {
+            background: rgba(255,255,255,0.07);
+            transform: translateX(4px);
+        }
+
+        .safe-zone-item .zone-name {
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
+            font-size: 14px;
+        }
+
+        .safe-zone-item .zone-location {
+            font-size: 12px;
+            color: rgba(255,255,255,0.4);
+        }
+
+        .safe-zone-item .zone-occupancy {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 6px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+        }
+
+        .progress-bar {
+            background: rgba(255,255,255,0.08);
+            border-radius: 20px;
+            overflow: hidden;
+            height: 6px;
+            margin-top: 4px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            background: linear-gradient(90deg, #4CAF50, #66BB6A);
+        }
+
+        .progress-fill.warning { background: linear-gradient(90deg, #FFC107, #FFA726); }
+        .progress-fill.danger { background: linear-gradient(90deg, #e74c3c, #ff6b6b); }
+
+        /* ===== WORKERS ===== */
+        .worker-item {
+            background: rgba(255,255,255,0.04);
+            padding: 12px 14px;
+            margin: 8px 0;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .worker-item:hover {
+            background: rgba(255,255,255,0.07);
+            transform: translateX(4px);
+        }
+
+        .worker-info {
+            flex: 1;
+        }
+
+        .worker-info .name {
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
+            font-size: 14px;
+        }
+
+        .worker-info .details {
+            font-size: 11px;
+            color: rgba(255,255,255,0.4);
+            margin-top: 2px;
+        }
+
+        .worker-status {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .worker-status.active {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4CAF50;
+        }
+
+        .worker-status.danger {
+            background: rgba(231, 76, 60, 0.2);
+            color: #e74c3c;
+            animation: blink-dot 0.8s ease-in-out infinite;
+        }
+
+        .worker-status.evacuated {
+            background: rgba(255, 193, 7, 0.2);
+            color: #FFC107;
+        }
+
+        .worker-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .worker-actions button {
+            background: rgba(255,255,255,0.06);
+            border: none;
+            color: rgba(255,255,255,0.4);
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.3s ease;
+        }
+
+        .worker-actions button:hover {
+            background: rgba(231, 76, 60, 0.2);
+            color: #e74c3c;
+        }
+
+        /* ===== SUMMARY ===== */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .summary-item {
+            background: rgba(255,255,255,0.04);
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .summary-item .value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 22px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .summary-item .label {
+            font-size: 10px;
+            color: rgba(255,255,255,0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        /* ===== COMMAND PANEL ===== */
+        .command-panel {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 18px;
+            padding: 24px;
+            border: 1px solid rgba(255,255,255,0.06);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .command-panel:hover {
+            border-color: rgba(102, 126, 234, 0.2);
+        }
+
+        .command-panel .panel-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: rgba(255,255,255,0.8);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .command-input-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .command-input-group select,
+        .command-input-group input {
+            flex: 1;
+            min-width: 180px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.04);
+            color: rgba(255,255,255,0.8);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .command-input-group select:focus,
+        .command-input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.1);
+        }
+
+        .command-input-group select option {
+            background: #1a1a2e;
+            color: white;
+        }
+
+        .btn-execute {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            letter-spacing: 0.5px;
+        }
+
+        .btn-execute:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-execute:active {
+            transform: translateY(0px);
+        }
+
+        .command-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .cmd-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.06);
+            color: rgba(255,255,255,0.6);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .cmd-btn:hover {
+            background: rgba(102, 126, 234, 0.2);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .cmd-btn.danger { color: #e74c3c; }
+        .cmd-btn.danger:hover { background: rgba(231, 76, 60, 0.2); }
+
+        .cmd-btn.success { color: #4CAF50; }
+        .cmd-btn.success:hover { background: rgba(76, 175, 80, 0.2); }
+
+        .cmd-btn.warning { color: #FFC107; }
+        .cmd-btn.warning:hover { background: rgba(255, 193, 7, 0.2); }
+
+        .command-result {
+            margin-top: 15px;
+            padding: 14px 18px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+            color: rgba(255,255,255,0.7);
+            max-height: 120px;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.04);
+            display: none;
+        }
+
+        .command-result.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== EVENT LOG ===== */
+        .event-log {
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .event-item {
+            background: rgba(255,255,255,0.03);
+            padding: 10px 14px;
+            margin: 4px 0;
+            border-radius: 8px;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+            color: rgba(255,255,255,0.6);
+            border-left: 2px solid rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .event-item:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        .event-item .timestamp {
+            color: rgba(255,255,255,0.2);
+            font-size: 10px;
+            margin-right: 10px;
+        }
+
+        .event-item .event-type {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        /* ===== ADD WORKER MODAL ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal {
+            background: #1a1a2e;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 480px;
+            width: 90%;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+            animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 20px;
+        }
+
+        .modal .input-group {
+            margin-bottom: 15px;
+        }
+
+        .modal .input-group label {
+            display: block;
+            font-size: 12px;
+            color: rgba(255,255,255,0.4);
+            margin-bottom: 5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .modal .input-group input,
+        .modal .input-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.04);
+            color: rgba(255,255,255,0.8);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .modal .input-group input:focus,
+        .modal .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal .modal-actions button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal .modal-actions .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .modal .modal-actions .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .modal .modal-actions .btn-secondary {
+            background: rgba(255,255,255,0.06);
+            color: rgba(255,255,255,0.6);
+        }
+
+        .modal .modal-actions .btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .header-top {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .header-status {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+            
+            .env-switcher {
+                width: 100%;
+            }
+            
+            .env-btn {
+                flex: 1;
+                text-align: center;
+                padding: 8px 12px;
+                font-size: 11px;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .summary-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .command-input-group {
+                flex-direction: column;
+            }
+            
+            .command-input-group select,
+            .command-input-group input {
+                min-width: unset;
+            }
+            
+            .header-title h1 {
+                font-size: 18px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .card { padding: 16px; }
+            .summary-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 30px 20px;
+            color: rgba(255,255,255,0.2);
+        }
+
+        .empty-state .icon { font-size: 40px; margin-bottom: 10px; }
+        .empty-state p { font-size: 13px; }
+
+        /* ===== GLOW ANIMATION FOR CARDS ===== */
+        .card.glow-green {
+            border-color: rgba(76, 175, 80, 0.2);
+            box-shadow: 0 10px 40px rgba(76, 175, 80, 0.05);
+        }
+
+        .card.glow-red {
+            border-color: rgba(231, 76, 60, 0.2);
+            box-shadow: 0 10px 40px rgba(231, 76, 60, 0.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- ===== HEADER ===== -->
+        <header class="header">
+            <div class="header-top">
+                <div class="header-title">
+                    <span class="icon">🏭</span>
+                    <div>
+                        <h1>Safety Command Center</h1>
+                        <div class="subtitle">Industrial Environment Control System</div>
+                    </div>
+                </div>
+                <div class="header-status">
+                    <div class="env-switcher">
+                        <button class="env-btn active" data-env="normal" onclick="switchEnvironment('normal')">
+                            <span class="badge green"></span> Normal Ops
+                        </button>
+                        <button class="env-btn" data-env="hazard" onclick="switchEnvironment('hazard')">
+                            <span class="badge red"></span> Hazard Zone
+                        </button>
+                    </div>
+                    <div class="status-badge-container">
+                        <div id="statusBadge" class="status-badge safe">
+                            <span class="dot green"></span>
+                            <span id="statusText">SAFE</span>
+                        </div>
+                        <span class="last-updated" id="lastUpdated">Updated: --:--:--</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ===== ENVIRONMENT INDICATOR ===== -->
+        <div id="envIndicator" style="text-align:center; margin-bottom:15px; font-size:12px; color:rgba(255,255,255,0.2); letter-spacing:2px; text-transform:uppercase; font-family:'Orbitron',sans-serif;">
+            ● ACTIVE: NORMAL OPERATIONS
+        </div>
+
+        <!-- ===== GRID ===== -->
+        <div class="grid">
+            <!-- Safe Zones Card -->
+            <div class="card" id="safeZonesCard">
+                <div class="card-header">
+                    <h3>📍 Safe Zones</h3>
+                    <span class="count" id="zoneCount">0 zones</span>
+                </div>
+                <div id="safeZonesList"></div>
+            </div>
+
+            <!-- Workers Card -->
+            <div class="card" id="workersCard">
+                <div class="card-header">
+                    <h3>👷 Workers</h3>
+                    <span class="count" id="workerCount">0 workers</span>
+                </div>
+                <div id="workersList"></div>
+                <div style="margin-top:12px; display:flex; gap:8px;">
+                    <button onclick="openAddWorkerModal()" style="flex:1; padding:10px; border:none; border-radius:10px; background:rgba(76,175,80,0.15); color:#4CAF50; font-weight:600; cursor:pointer; transition:all 0.3s ease; font-size:12px;">
+                        ➕ Add Worker
+                    </button>
+                    <button onclick="openRemoveWorkerModal()" style="flex:1; padding:10px; border:none; border-radius:10px; background:rgba(231,76,60,0.15); color:#e74c3c; font-weight:600; cursor:pointer; transition:all 0.3s ease; font-size:12px;">
+                        🗑️ Remove Worker
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary Card -->
+            <div class="card" id="summaryCard">
+                <div class="card-header">
+                    <h3>📊 Environment Summary</h3>
+                    <span class="count" id="envType">Normal Ops</span>
+                </div>
+                <div id="summary" class="summary-grid"></div>
+            </div>
+        </div>
+
+        <!-- ===== COMMAND PANEL ===== -->
+        <div class="command-panel">
+            <div class="panel-title">
+                🎮 Command Controller
+                <span style="font-size:10px; font-weight:300; color:rgba(255,255,255,0.2); font-family:'Inter',sans-serif;">
+                    (Active: <span id="activeEnvLabel">Normal Operations</span>)
+                </span>
+            </div>
+            <div class="command-input-group">
+                <select id="commandSelect">
+                    <optgroup label="Normal Operations Commands">
+                        <option value="status">📊 status - Get current status</option>
+                        <option value="move_worker">🚶 move_worker - Move worker</option>
+                        <option value="enter_safe_zone">🛡️ enter_safe_zone - Enter safe zone</option>
+                        <option value="exit_safe_zone">🚪 exit_safe_zone - Exit safe zone</option>
+                        <option value="add_worker">➕ add_worker - Add worker</option>
+                        <option value="remove_worker">🗑️ remove_worker - Remove worker</option>
+                        <option value="drill_mode">🔔 drill_mode - Toggle drill</option>
+                        <option value="emergency_status">🚨 emergency_status - Check status</option>
+                        <option value="get_worker_location">📍 get_worker_location - Worker location</option>
+                        <option value="list_all_workers">📋 list_all_workers - List all</option>
+                        <option value="gather_all_to_safe_zone">👥 gather_all_to_safe_zone - Gather all</option>
+                    </optgroup>
+                    <optgroup label="Hazard Zone Commands">
+                        <option value="trigger_gas_leak">☣️ trigger_gas_leak - Trigger gas leak</option>
+                        <option value="increase_temperature">🔥 increase_temperature - Spike temp</option>
+                        <option value="evacuate_workers">🚨 evacuate_workers - Evacuate</option>
+                        <option value="contain_gas_leak">✅ contain_gas_leak - Contain leak</option>
+                        <option value="cool_down_temperature">❄️ cool_down_temperature - Cool down</option>
+                        <option value="get_hazard_status">📊 get_hazard_status - Hazard status</option>
+                    </optgroup>
+                </select>
+                <input type="text" id="commandParams" placeholder="Params: key:value, key2:value2">
+                <button class="btn-execute" onclick="sendCommand()">⚡ Execute</button>
+            </div>
+            <div class="command-buttons">
+                <button class="cmd-btn" onclick="quickCommand('status')">📊 Status</button>
+                <button class="cmd-btn" onclick="quickCommand('emergency_status')">🚨 Emergency</button>
+                <button class="cmd-btn" onclick="quickCommand('list_all_workers')">📋 List</button>
+                <button class="cmd-btn warning" onclick="quickCommand('drill_mode', 'mode:ON')">🔔 Drill ON</button>
+                <button class="cmd-btn success" onclick="quickCommand('drill_mode', 'mode:OFF')">🔕 Drill OFF</button>
+                <button class="cmd-btn danger" onclick="quickCommand('gather_all_to_safe_zone', 'safe_zone_id:SZ-01')">👥 Gather All</button>
+                <button class="cmd-btn danger" onclick="quickCommand('trigger_gas_leak', 'sensor_id:GAS-02,gas_level:85')">☣️ Gas Leak</button>
+                <button class="cmd-btn danger" onclick="quickCommand('increase_temperature', 'sensor_id:TEMP-02,temperature:180')">🔥 Temp Spike</button>
+            </div>
+            <div id="commandResult" class="command-result"></div>
+        </div>
+
+        <!-- ===== EVENT LOG ===== -->
+        <div class="card">
+            <div class="card-header">
+                <h3>📜 Event Log</h3>
+                <span class="count" id="eventCount">0 events</span>
+            </div>
+            <div id="eventLog" class="event-log"></div>
+        </div>
+    </div>
+
+    <!-- ===== ADD WORKER MODAL ===== -->
+    <div class="modal-overlay" id="addWorkerModal">
+        <div class="modal">
+            <h2>➕ Add New Worker</h2>
+            <div class="input-group">
+                <label>Worker Name</label>
+                <input type="text" id="newWorkerName" placeholder="Enter worker name">
+            </div>
+            <div class="input-group">
+                <label>Current Zone</label>
+                <input type="text" id="newWorkerZone" placeholder="e.g., Assembly Line A">
+            </div>
+            <div class="input-group">
+                <label>Safe Zone Assignment (Optional)</label>
+                <select id="newWorkerSafeZone">
+                    <option value="">None</option>
+                    <option value="SZ-01">SZ-01 - North Exit</option>
+                    <option value="SZ-02">SZ-02 - South Shelter</option>
+                    <option value="SZ-03">SZ-03 - East Break Room</option>
+                    <option value="SZ-04">SZ-04 - West Bunker</option>
+                    <option value="SZ-05">SZ-05 - Control Room</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeAddWorkerModal()">Cancel</button>
+                <button class="btn-primary" onclick="addWorker()">Add Worker</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== REMOVE WORKER MODAL ===== -->
+    <div class="modal-overlay" id="removeWorkerModal">
+        <div class="modal">
+            <h2>🗑️ Remove Worker</h2>
+            <div class="input-group">
+                <label>Select Worker to Remove</label>
+                <select id="removeWorkerSelect">
+                    <option value="">-- Select Worker --</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeRemoveWorkerModal()">Cancel</button>
+                <button class="btn-primary" style="background:linear-gradient(135deg,#e74c3c,#c0392b);" onclick="removeWorker()">Remove Worker</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== STATE =====
+        let currentEnvironment = 'normal'; // 'normal' or 'hazard'
+        let currentState = null;
+        const socket = io();
+
+        // ===== ENVIRONMENT SWITCHER =====
+        function switchEnvironment(env) {
+            currentEnvironment = env;
+            
+            // Update buttons
+            document.querySelectorAll('.env-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.env === env);
+            });
+            
+            // Update indicator
+            const label = env === 'normal' ? 'NORMAL OPERATIONS' : 'HAZARD ZONE';
+            document.getElementById('envIndicator').textContent = `● ACTIVE: ${label}`;
+            document.getElementById('activeEnvLabel').textContent = env === 'normal' ? 'Normal Operations' : 'Hazard Zone';
+            document.getElementById('envType').textContent = env === 'normal' ? 'Normal Ops' : 'Hazard Zone';
+            
+            // Update card glow
+            document.getElementById('safeZonesCard').className = `card ${env === 'normal' ? 'glow-green' : 'glow-red'}`;
+            document.getElementById('workersCard').className = `card ${env === 'normal' ? 'glow-green' : 'glow-red'}`;
+            document.getElementById('summaryCard').className = `card ${env === 'normal' ? 'glow-green' : 'glow-red'}`;
+            
+            // Fetch data for selected environment
+            fetchEnvironmentData(env);
+        }
+
+        // ===== FETCH ENVIRONMENT DATA =====
+        function fetchEnvironmentData(env) {
+            const endpoint = env === 'normal' ? '/api/state' : '/api/hazard/state';
+            
+            fetch(endpoint)
+                .then(res => res.json())
+                .then(data => {
+                    currentState = data;
+                    updateUI(data, env);
+                })
+                .catch(err => console.error('Error fetching data:', err));
+        }
+
+        // ===== UPDATE UI =====
+        function updateUI(data, env) {
+            const isNormal = env === 'normal';
+            
+            // --- Status Badge ---
+            const badge = document.getElementById('statusBadge');
+            const statusText = document.getElementById('statusText');
+            
+            if (isNormal) {
+                const isSafe = data.status === 'Safe';
+                badge.className = `status-badge ${isSafe ? 'safe' : 'critical'}`;
+                badge.innerHTML = `<span class="dot ${isSafe ? 'green' : 'red'}"></span><span id="statusText">${isSafe ? 'SAFE' : 'DRILL ACTIVE'}</span>`;
+            } else {
+                const isCritical = data.status === 'CRITICAL';
+                badge.className = `status-badge ${isCritical ? 'critical' : 'safe'}`;
+                badge.innerHTML = `<span class="dot ${isCritical ? 'red' : 'green'}"></span><span id="statusText">${data.status}</span>`;
+            }
+            
+            document.getElementById('lastUpdated').textContent = `Updated: ${new Date(data.last_updated).toLocaleTimeString()}`;
+            
+            // --- Safe Zones ---
+            const zones = isNormal ? data.safe_zones : data.evacuation_zones;
+            const zoneList = document.getElementById('safeZonesList');
+            document.getElementById('zoneCount').textContent = `${zones.length} zones`;
+            
+            if (zones && zones.length > 0) {
+                zoneList.innerHTML = zones.map(zone => {
+                    const occupancy = zone.current_occupancy || 0;
+                    const capacity = zone.capacity || 0;
+                    const percent = capacity > 0 ? (occupancy/capacity)*100 : 0;
+                    const progressClass = percent > 80 ? 'danger' : percent > 50 ? 'warning' : '';
+                    
+                    return `
+                        <div class="safe-zone-item">
+                            <div class="zone-name">${zone.name} (${zone.id})</div>
+                            <div class="zone-location">📍 ${zone.location || 'N/A'}</div>
+                            <div class="zone-occupancy">
+                                <span>👥 ${occupancy}/${capacity}</span>
+                                <span>${Math.round(percent)}%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill ${progressClass}" style="width: ${percent}%"></div>
+                            </div>
+                            <div style="font-size:10px;color:rgba(255,255,255,0.2);margin-top:4px;">Status: ${zone.status || 'Open'}</div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                zoneList.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>No zones available</p></div>`;
+            }
+            
+            // --- Workers ---
+            const workers = isNormal ? data.workers : data.workers_hazard;
+            const workerList = document.getElementById('workersList');
+            document.getElementById('workerCount').textContent = `${workers.length} workers`;
+            
+            // Update remove worker dropdown
+            const removeSelect = document.getElementById('removeWorkerSelect');
+            removeSelect.innerHTML = '<option value="">-- Select Worker --</option>' + 
+                workers.map(w => `<option value="${w.id}">${w.name} (${w.id})</option>`).join('');
+            
+            if (workers && workers.length > 0) {
+                workerList.innerHTML = workers.map(worker => {
+                    const statusClass = isNormal ? 'active' : 
+                        worker.status === 'DANGER' ? 'danger' : 
+                        worker.status === 'EVACUATED' ? 'evacuated' : 'active';
+                    
+                    const safeZone = isNormal ? (worker.safe_zone_assigned || 'None') : 'N/A';
+                    
+                    return `
+                        <div class="worker-item">
+                            <div class="worker-info">
+                                <div class="name">${worker.name}</div>
+                                <div class="details">
+                                    🆔 ${worker.id} &bull; 📍 ${worker.current_zone || worker.location || 'Unknown'} 
+                                    ${isNormal ? `&bull; 🛡️ ${safeZone}` : ''}
+                                </div>
+                            </div>
+                            <div class="worker-status ${statusClass}">${worker.status || 'Active'}</div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                workerList.innerHTML = `<div class="empty-state"><div class="icon">👻</div><p>No workers active</p></div>`;
+            }
+            
+            // --- Summary ---
+            // --- Summary ---
+            const summary = document.getElementById('summary');
+
+            if (isNormal) {
+                const totalOccupancy = data.safe_zones.reduce((sum, z) => sum + (z.current_occupancy || 0), 0);
+                const totalCapacity = data.safe_zones.reduce((sum, z) => sum + (z.capacity || 0), 0);
+                const utilization = totalCapacity > 0 ? Math.round((totalOccupancy/totalCapacity)*100) : 0;
+    
+                summary.innerHTML = `
+                    <div class="summary-item">
+                        <div class="value">${data.workers.length}</div>
+                        <div class="label">Total Workers</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="value">${totalOccupancy}</div>
+                        <div class="label">In Safe Zones</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="value">${utilization}%</div>
+                        <div class="label">Zone Utilization</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="value">${data.hazard_level}</div>
+                        <div class="label">Hazard Level</div>
+                    </div>
+                    <div class="summary-item" style="grid-column: span 2;">
+                        <div class="value" style="font-size:16px;">${data.drill_mode ? '🔴 DRILL ACTIVE' : '🟢 Normal'}</div>
+                        <div class="label">Drill Mode</div>
+                    </div>
+                `;
+            } else {
+                const workersInDanger = data.workers_hazard.filter(w => w.status === 'DANGER').length;
+                const workersEvacuated = data.workers_hazard.filter(w => w.status === 'EVACUATED').length;
+                const criticalGas = data.gas_sensors.filter(s => s.status === 'CRITICAL').length;
+                const criticalTemp = data.temp_sensors.filter(s => s.status === 'CRITICAL').length;
+    
+    // === NEW: Get gas leak details ===
+                const gasLeaks = data.gas_sensors.filter(s => s.status === 'CRITICAL' || s.status === 'Warning');
+                const gasLeakDetails = gasLeaks.map(s => 
+                    `${s.location}: ${s.gas_level}% (${s.status})`
+                ).join('<br>');
+    
+    // === NEW: Get temperature spike details ===
+                const tempSpikes = data.temp_sensors.filter(s => s.status === 'CRITICAL' || s.status === 'Warning');
+                const tempSpikeDetails = tempSpikes.map(s => 
+                    `${s.location}: ${s.temperature}°C (${s.status})`
+                ).join('<br>');
+    
+                summary.innerHTML = `
+                    <div class="summary-item">
+                        <div class="value" style="color:${workersInDanger > 0 ? '#e74c3c' : '#4CAF50'};">${workersInDanger}</div>
+                        <div class="label">In Danger</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="value" style="color:#FFC107;">${workersEvacuated}</div>
+                        <div class="label">Evacuated</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="value" style="color:${criticalGas > 0 ? '#e74c3c' : '#4CAF50'};">${criticalGas}</div>
+                        <div class="label">Gas Leaks</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="value" style="color:${criticalTemp > 0 ? '#e74c3c' : '#4CAF50'};">${criticalTemp}</div>
+                        <div class="label">Temp Spikes</div>
+                    </div>
+                    <div class="summary-item" style="grid-column: span 2; background: rgba(255,255,255,0.04); padding: 12px; border-radius: 10px;">
+                        <div style="font-size:12px; color:rgba(255,255,255,0.3); margin-bottom:6px; font-weight:600; text-transform:uppercase; letter-spacing:1px;">☣️ Gas Leak Details</div>
+                        <div style="font-size:11px; color:rgba(255,255,255,0.7); line-height:1.6;">
+                            ${gasLeakDetails || '✅ No gas leaks detected'}
+                        </div>
+                    </div>
+                    <div class="summary-item" style="grid-column: span 2; background: rgba(255,255,255,0.04); padding: 12px; border-radius: 10px;">
+                        <div style="font-size:12px; color:rgba(255,255,255,0.3); margin-bottom:6px; font-weight:600; text-transform:uppercase; letter-spacing:1px;">🔥 Temperature Details</div>
+                        <div style="font-size:11px; color:rgba(255,255,255,0.7); line-height:1.6;">
+                            ${tempSpikeDetails || '✅ Normal temperatures'}
+                        </div>
+                    </div>
+                   <div class="summary-item" style="grid-column: span 2;">
+                        <div class="value" style="font-size:16px;color:${data.emergency_mode ? '#e74c3c' : '#4CAF50'};">${data.emergency_mode ? '🚨 EMERGENCY' : '✅ MONITORING'}</div>
+                        <div class="label">System Status</div>
+                    </div>
+                `;
+            }
+            
+            // --- Event Log ---
+            const eventLog = document.getElementById('eventLog');
+            const events = isNormal ? data.event_log : data.hazard_event_log;
+            document.getElementById('eventCount').textContent = `${events ? events.length : 0} events`;
+            
+            if (events && events.length > 0) {
+                eventLog.innerHTML = events.slice(0, 20).map(event => `
+                    <div class="event-item">
+                        <span class="timestamp">${new Date(event.timestamp).toLocaleString()}</span>
+                        <span class="event-type">${event.event_type}</span>
+                        <span style="color:rgba(255,255,255,0.3);">${JSON.stringify(event.details || '').substring(0, 60)}</span>
+                    </div>
+                `).join('');
+            } else {
+                eventLog.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>No events recorded</p></div>`;
+            }
+        }
+
+        // ===== COMMAND FUNCTIONS =====
+        function sendCommand() {
+            const command = document.getElementById('commandSelect').value;
+            const paramsStr = document.getElementById('commandParams').value;
+            
+            let params = {};
+            if (paramsStr) {
+                paramsStr.split(',').forEach(pair => {
+                    const [key, value] = pair.split(':');
+                    if (key && value) params[key.trim()] = value.trim();
+                });
+            }
+            
+            const endpoint = currentEnvironment === 'normal' ? '/api/command' : '/api/hazard/command';
+            
+            fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ command, params })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const resultDiv = document.getElementById('commandResult');
+                resultDiv.innerHTML = `<strong>⚡ ${command}</strong>\n${JSON.stringify(data, null, 2)}`;
+                resultDiv.classList.add('show');
+                document.getElementById('commandParams').value = '';
+                
+                // Refresh data after command
+                setTimeout(() => fetchEnvironmentData(currentEnvironment), 500);
+            })
+            .catch(err => {
+                document.getElementById('commandResult').innerHTML = `❌ Error: ${err.message}`;
+                document.getElementById('commandResult').classList.add('show');
+            });
+        }
+
+        function quickCommand(command, paramsStr = '') {
+            document.getElementById('commandSelect').value = command;
+            document.getElementById('commandParams').value = paramsStr || '';
+            sendCommand();
+        }
+
+        // ===== WORKER MANAGEMENT =====
+        function openAddWorkerModal() {
+            document.getElementById('addWorkerModal').classList.add('show');
+        }
+
+        function closeAddWorkerModal() {
+            document.getElementById('addWorkerModal').classList.remove('show');
+            document.getElementById('newWorkerName').value = '';
+            document.getElementById('newWorkerZone').value = '';
+            document.getElementById('newWorkerSafeZone').value = '';
+        }
+
+        function addWorker() {
+            const name = document.getElementById('newWorkerName').value.trim();
+            const zone = document.getElementById('newWorkerZone').value.trim();
+            const safeZone = document.getElementById('newWorkerSafeZone').value;
+            
+            if (!name || !zone) {
+                alert('Please enter worker name and zone');
+                return;
+            }
+            
+            const params = { name, current_zone: zone };
+            if (safeZone) params.safe_zone_id = safeZone;
+            
+            fetch('/api/command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ command: 'add_worker', params })
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.response ? data.response.message : 'Worker added successfully!');
+                closeAddWorkerModal();
+                fetchEnvironmentData(currentEnvironment);
+            })
+            .catch(err => alert('Error: ' + err.message));
+        }
+
+        function openRemoveWorkerModal() {
+            // Populate dropdown with current workers
+            const workers = currentState ? (currentEnvironment === 'normal' ? currentState.workers : currentState.workers_hazard) : [];
+            const select = document.getElementById('removeWorkerSelect');
+            select.innerHTML = '<option value="">-- Select Worker --</option>' + 
+                workers.map(w => `<option value="${w.id}">${w.name} (${w.id})</option>`).join('');
+            
+            document.getElementById('removeWorkerModal').classList.add('show');
+        }
+
+        function closeRemoveWorkerModal() {
+            document.getElementById('removeWorkerModal').classList.remove('show');
+        }
+
+        function removeWorker() {
+            const workerId = document.getElementById('removeWorkerSelect').value;
+            if (!workerId) {
+                alert('Please select a worker to remove');
+                return;
+            }
+            
+            if (!confirm('Are you sure you want to remove this worker?')) return;
+            
+            const endpoint = currentEnvironment === 'normal' ? '/api/command' : '/api/hazard/command';
+            const command = currentEnvironment === 'normal' ? 'remove_worker' : 'remove_worker';
+            
+            fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ command, params: { worker_id: workerId } })
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.response ? data.response.message : 'Worker removed!');
+                closeRemoveWorkerModal();
+                fetchEnvironmentData(currentEnvironment);
+            })
+            .catch(err => alert('Error: ' + err.message));
+        }
+
+        // ===== SOCKET EVENTS =====
+        socket.on('environment_update', (update) => {
+            if (currentEnvironment === 'normal' && update.data) {
+                currentState = update.data;
+                updateUI(update.data, 'normal');
+            }
+        });
+
+        socket.on('hazard_update', (update) => {
+            if (currentEnvironment === 'hazard' && update.data) {
+                currentState = update.data;
+                updateUI(update.data, 'hazard');
+            }
+        });
+
+        socket.on('command_response', (response) => {
+            const resultDiv = document.getElementById('commandResult');
+            resultDiv.innerHTML = `<strong>⚡ Real-time Response</strong>\n${JSON.stringify(response.result, null, 2)}`;
+            resultDiv.classList.add('show');
+        });
+
+        socket.on('hazard_command_response', (response) => {
+            const resultDiv = document.getElementById('commandResult');
+            resultDiv.innerHTML = `<strong>⚡ Real-time Hazard Response</strong>\n${JSON.stringify(response.result, null, 2)}`;
+            resultDiv.classList.add('show');
+        });
+
+        // ===== INIT =====
+        // Load initial data
+        fetchEnvironmentData('normal');
+
+        // Auto-refresh every 5 seconds
+        setInterval(() => {
+            fetchEnvironmentData(currentEnvironment);
+        }, 5000);
+
+        // Keyboard shortcut: Escape to close modals
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeAddWorkerModal();
+                closeRemoveWorkerModal();
+            }
+        });
+
+        // Click outside modal to close
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.classList.remove('show');
+                }
+            });
+        });
+
+        console.log('🚀 Safety Command Center loaded!');
+        console.log(`📡 Active Environment: ${currentEnvironment.toUpperCase()}`);
+        console.log('🔌 Connected to WebSocket server');
+    </script>
+</body>
+</html>

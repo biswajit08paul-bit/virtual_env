@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>3D Virtual Environment - Factory Safety Monitor</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            pointer-events: none;
+            backdrop-filter: blur(10px);
+            font-size: 14px;
+            border-left: 4px solid #4CAF50;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            pointer-events: auto;
+            font-family: monospace;
+        }
+        
+        button {
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+        
+        button.danger { background: #e74c3c; }
+        button.warning { background: #f39c12; }
+        button.success { background: #27ae60; }
+        button.info { background: #3498db; }
+        
+        .command-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 15px;
+            width: 280px;
+            pointer-events: auto;
+            color: white;
+            font-size: 12px;
+        }
+        
+        .command-panel h4 {
+            margin: 0 0 10px 0;
+            color: #4CAF50;
+        }
+        
+        .command-panel select, .command-panel input {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 6px;
+            border: none;
+            background: #34495e;
+            color: white;
+        }
+        
+        .command-panel button {
+            width: 100%;
+            margin-top: 10px;
+            background: #3498db;
+        }
+        
+        .status-card {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 15px;
+            width: 220px;
+            pointer-events: none;
+            color: white;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        .status-safe { color: #4CAF50; font-size: 18px; font-weight: bold; }
+        .status-warning { color: #f39c12; }
+        .status-danger { color: #e74c3c; }
+        
+        .instruction {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .pulse {
+            animation: pulse 1s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        🏭 <strong>3D Virtual Factory Environment</strong> | Worker Safety Monitor | Real-Time Sync
+    </div>
+    
+    <div class="command-panel">
+        <h4>🎮 Quick Commands</h4>
+        <select id="quickCommand">
+            <option value="status">📊 Get Status</option>
+            <option value="drill_mode:mode:ON">🔔 Start Safety Drill</option>
+            <option value="drill_mode:mode:OFF">🔕 End Safety Drill</option>
+            <option value="move_worker:worker_id:W101,new_zone:Assembly Line A">👷 Move W101 to Assembly</option>
+            <option value="move_worker:worker_id:W102,new_zone:Warehouse B">👷 Move W102 to Warehouse</option>
+            <option value="enter_safe_zone:worker_id:W101,safe_zone_id:SZ-01">🛡️ W101 Enter Safe Zone</option>
+            <option value="add_worker:name:New Worker,current_zone:Control Room,safe_zone_id:SZ-05">➕ Add Worker</option>
+            <option value="gather_all_to_safe_zone:safe_zone_id:SZ-01">👥 Gather All to North Exit (SZ-01)</option>
+            <option value="gather_all_to_safe_zone:safe_zone_id:SZ-03">👥 Gather All to East Break Room (SZ-03)</option>
+            <option value="gather_all_to_safe_zone:safe_zone_id:SZ-04">👥 Gather All to West Bunker (SZ-04)</option>
+        </select>
+        <input type="text" id="customCommand" placeholder="Custom command (JSON or key:value)">
+        <button onclick="executeCommand()">▶ Execute Command</button>
+        <div id="cmdResult" style="margin-top: 8px; font-size: 10px; color: #aaa;"></div>
+    </div>
+    
+    <div class="status-card" id="statusCard">
+        <div id="statusText">🟢 SAFE</div>
+        <div id="hazardLevel">GREEN - Low Risk</div>
+        <div id="workerCount">👷 Workers: 0</div>
+        <div id="drillStatus">🎯 Drill: OFF</div>
+        <div id="lastEvent">-</div>
+    </div>
+    
+    <div id="controls">
+        <button class="success" onclick="quickCommand('status')">📊 Status</button>
+        <button class="warning" onclick="quickCommand('drill_mode', 'mode:ON')">🔔 Start Drill</button>
+        <button class="success" onclick="quickCommand('drill_mode', 'mode:OFF')">🔕 End Drill</button>
+        <button class="info" onclick="quickCommand('list_all_workers')">📋 List Workers</button>
+        <button class="danger" onclick="resetCamera()">🎥 Reset Camera</button>
+        <button class="warning" onclick="gatherAllWorkers()">👥 Gather All to Safe Zone</button>
+    </div>
+    
+    <div class="instruction">
+        🖱️ Drag to rotate | Right-click + drag to pan | Scroll to zoom
+    </div>
+
+    <!-- Three.js Libraries -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+        
+        // --- Socket Connection ---
+        const socket = io();
+        
+        // --- 3D Setup ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a2a);
+        scene.fog = new THREE.FogExp2(0x0a0a2a, 0.003);
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(15, 12, 20);
+        camera.lookAt(0, 0, 0);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+        
+        // CSS2 Renderer for text labels
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+        
+        // Controls
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.rotateSpeed = 1;
+        controls.zoomSpeed = 1.2;
+        controls.panSpeed = 0.8;
+        controls.enableZoom = true;
+        controls.enablePan = true;
+        
+        // --- Lighting ---
+        // Ambient light
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        
+        // Main directional light (sun)
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1);
+        sunLight.position.set(10, 20, 5);
+        sunLight.castShadow = true;
+        sunLight.receiveShadow = true;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        scene.add(sunLight);
+        
+        // Fill light from below
+        const fillLight = new THREE.PointLight(0x4466cc, 0.3);
+        fillLight.position.set(0, -5, 0);
+        scene.add(fillLight);
+        
+        // Warm fill from side
+        const warmLight = new THREE.PointLight(0xffaa66, 0.4);
+        warmLight.position.set(5, 5, 10);
+        scene.add(warmLight);
+        
+        // Back rim light
+        const rimLight = new THREE.PointLight(0xff66aa, 0.3);
+        rimLight.position.set(-5, 5, -10);
+        scene.add(rimLight);
+        
+        // Ground Grid
+        const gridHelper = new THREE.GridHelper(40, 20, 0x88aaff, 0x335588);
+        gridHelper.position.y = -0.5;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.4;
+        scene.add(gridHelper);
+        
+        // Ground plane (transparent but receives shadows)
+        const groundPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(35, 35),
+            new THREE.ShadowMaterial({ opacity: 0.4, color: 0x000000, transparent: true, side: THREE.DoubleSide })
+        );
+        groundPlane.rotation.x = -Math.PI / 2;
+        groundPlane.position.y = -0.5;
+        groundPlane.receiveShadow = true;
+        scene.add(groundPlane);
+        
+        // --- Factory Floor Elements ---
+        
+        // Floor base
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x2a2a3a, roughness: 0.7, metalness: 0.1 });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.4;
+        floor.receiveShadow = true;
+        scene.add(floor);
+        
+        // Boundary walls (simple)
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a6a8a, roughness: 0.5, metalness: 0.3 });
+        const walls = [
+            { pos: [0, 2, -15], scale: [30, 4, 0.5] },
+            { pos: [0, 2, 15], scale: [30, 4, 0.5] },
+            { pos: [-15, 2, 0], scale: [0.5, 4, 30] },
+            { pos: [15, 2, 0], scale: [0.5, 4, 30] }
+        ];
+        walls.forEach(w => {
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(...w.scale), wallMat);
+            wall.position.set(w.pos[0], w.pos[1], w.pos[2]);
+            wall.receiveShadow = true;
+            wall.castShadow = true;
+            scene.add(wall);
+        });
+        
+        // --- Safe Zones (Colored Platforms) ---
+        const safeZones = {};
+        const safeZonePositions = {
+            'SZ-01': { x: -8, z: -5, name: 'North Exit', color: 0x4CAF50 },
+            'SZ-02': { x: 5, z: -7, name: 'South Shelter', color: 0x66BB6A },
+            'SZ-03': { x: -6, z: 8, name: 'East Break Room', color: 0x81C784 },
+            'SZ-04': { x: 8, z: 6, name: 'West Bunker', color: 0xA5D6A7 },
+            'SZ-05': { x: 0, z: 0, name: 'Control Room', color: 0x2E7D32 }
+        };
+        
+        Object.entries(safeZonePositions).forEach(([id, data]) => {
+            // Platform
+            const platformMat = new THREE.MeshStandardMaterial({ color: data.color, emissive: 0x224400, emissiveIntensity: 0.2, metalness: 0.1 });
+            const platform = new THREE.Mesh(new THREE.BoxGeometry(3, 0.2, 3), platformMat);
+            platform.position.set(data.x, -0.3, data.z);
+            platform.castShadow = true;
+            platform.receiveShadow = true;
+            scene.add(platform);
+            
+            // Border glow
+            const glowMat = new THREE.MeshBasicMaterial({ color: data.color, transparent: true, opacity: 0.3 });
+            const border = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.05, 3.2), glowMat);
+            border.position.set(data.x, -0.15, data.z);
+            scene.add(border);
+            
+            // Pillar markers
+            const pillarMat = new THREE.MeshStandardMaterial({ color: 0xCCAA66, metalness: 0.8 });
+            for (let i = -1; i <= 1; i+=2) {
+                for (let j = -1; j <= 1; j+=2) {
+                    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.8, 6), pillarMat);
+                    pillar.position.set(data.x + i*1.2, -0.1, data.z + j*1.2);
+                    pillar.castShadow = true;
+                    scene.add(pillar);
+                }
+            }
+            
+            // CSS2D Label
+            const div = document.createElement('div');
+            div.textContent = `${data.name}`;
+            div.style.backgroundColor = 'rgba(76, 175, 80, 0.9)';
+            div.style.color = 'white';
+            div.style.padding = '4px 12px';
+            div.style.borderRadius = '20px';
+            div.style.fontSize = '12px';
+            div.style.fontWeight = 'bold';
+            div.style.border = '1px solid white';
+            div.style.backdropFilter = 'blur(4px)';
+            const label = new CSS2DObject(div);
+            label.position.set(data.x, 0.5, data.z);
+            scene.add(label);
+            
+            safeZones[id] = { mesh: platform, label, position: data, currentOccupancy: 0 };
+        });
+        
+        // --- Worker Representations ---
+        const workers = {};
+        const workerColors = {
+            'W101': 0xFF6B6B,
+            'W102': 0x4ECDC4,
+            'W103': 0x45B7D1,
+            'W104': 0x96CEB4,
+            'W105': 0xFFEAA7
+        };
+        
+        function createWorkerMesh(workerId, name, colorHex) {
+            const group = new THREE.Group();
+            
+            // Body
+            const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.2, roughness: 0.4 });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.6, 8), bodyMat);
+            body.position.y = 0.3;
+            body.castShadow = true;
+            group.add(body);
+            
+            // Head
+            const headMat = new THREE.MeshStandardMaterial({ color: 0xFFCCAA });
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), headMat);
+            head.position.y = 0.7;
+            head.castShadow = true;
+            group.add(head);
+            
+            // Hard hat
+            const hatMat = new THREE.MeshStandardMaterial({ color: 0xFFAA33 });
+            const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.12, 8), hatMat);
+            hat.position.y = 0.92;
+            hat.castShadow = true;
+            group.add(hat);
+            
+            // CSS2D Label
+            const div = document.createElement('div');
+            div.textContent = `${name} (${workerId})`;
+            div.style.backgroundColor = 'rgba(0,0,0,0.7)';
+            div.style.color = '#fff';
+            div.style.padding = '2px 8px';
+            div.style.borderRadius = '12px';
+            div.style.fontSize = '10px';
+            div.style.whiteSpace = 'nowrap';
+            div.style.border = `1px solid ${new THREE.Color(colorHex).getStyle()}`;
+            const label = new CSS2DObject(div);
+            label.position.set(0, 1.1, 0);
+            group.add(label);
+            
+            return group;
+        }
+        
+        // Worker starting positions (mapped to zones)
+        const workerStartPositions = {
+            'W101': { x: -4, z: -3, zone: 'Assembly Line A' },
+            'W102': { x: 3, z: -4, zone: 'Boiler Area' },
+            'W103': { x: -5, z: 5, zone: 'Packing Section' },
+            'W104': { x: 1, z: 1, zone: 'Control Room' },
+            'W105': { x: 6, z: 4, zone: 'Warehouse B' }
+        };
+        
+        function updateWorkerPositionsFromState(state) {
+            // Remove existing workers
+            Object.values(workers).forEach(w => scene.remove(w.mesh));
+            Object.keys(workers).forEach(k => delete workers[k]);
+            
+            // Create new workers based on state
+            state.workers.forEach(worker => {
+                const pos = workerStartPositions[worker.id] || { x: 0, z: 0 };
+                const color = workerColors[worker.id] || 0x88AADD;
+                const mesh = createWorkerMesh(worker.id, worker.name, color);
+                mesh.position.set(pos.x, -0.2, pos.z);
+                scene.add(mesh);
+                
+                workers[worker.id] = {
+                    mesh: mesh,
+                    currentZone: worker.current_zone,
+                    safeZone: worker.safe_zone_assigned,
+                    name: worker.name
+                };
+            });
+        }
+        
+        
+        // Animate workers walking to random points (simulate movement)
+        let workerTargets = {};
+        function animateWorkerMovement() {
+            Object.entries(workers).forEach(([id, worker]) => {
+                if (!workerTargets[id]) {
+                    workerTargets[id] = {
+                        x: (Math.random() - 0.5) * 12,
+                        z: (Math.random() - 0.5) * 10
+                    };
+                }
+                
+                const target = workerTargets[id];
+                const dx = target.x - worker.mesh.position.x;
+                const dz = target.z - worker.mesh.position.z;
+                const dist = Math.sqrt(dx*dx + dz*dz);
+                
+                if (dist < 0.1) {
+                    // New random target
+                    workerTargets[id] = {
+                        x: (Math.random() - 0.5) * 14,
+                        z: (Math.random() - 0.5) * 12
+                    };
+                } else {
+                    // Move towards target
+                    const speed = 0.02;
+                    worker.mesh.position.x += dx * speed;
+                    worker.mesh.position.z += dz * speed;
+                    
+                    // Rotate to face direction
+                    const angle = Math.atan2(dx, dz);
+                    worker.mesh.rotation.y = angle;
+                }
+                
+                // Keep within bounds
+                worker.mesh.position.x = Math.min(12, Math.max(-12, worker.mesh.position.x));
+                worker.mesh.position.z = Math.min(10, Math.max(-10, worker.mesh.position.z));
+            });
+        }
+        
+        // --- Decorative Elements ---
+        
+        // Machines / Equipment
+        const machineMat = new THREE.MeshStandardMaterial({ color: 0x667788, metalness: 0.7, roughness: 0.3 });
+        const machinePositions = [
+            { x: -3, z: -2, color: 0x8899AA },
+            { x: 4, z: 3, color: 0x778899 },
+            { x: -2, z: 6, color: 0x99AABB },
+            { x: 7, z: -3, color: 0x668899 },
+            { x: -7, z: 2, color: 0x7799AA }
+        ];
+        
+        machinePositions.forEach(pos => {
+            const machine = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.2), machineMat);
+            machine.position.set(pos.x, -0.1, pos.z);
+            machine.castShadow = true;
+            machine.receiveShadow = true;
+            scene.add(machine);
+            
+            // Pipe detail
+            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.6, 6), new THREE.MeshStandardMaterial({ color: 0xCC8866 }));
+            pipe.position.set(pos.x + 0.4, 0.1, pos.z + 0.3);
+            pipe.castShadow = true;
+            scene.add(pipe);
+        });
+        
+        // Floating particles (dust/atmosphere)
+        const particleCount = 400;
+        const particleGeometry = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            particlePositions[i*3] = (Math.random() - 0.5) * 35;
+            particlePositions[i*3+1] = Math.random() * 6;
+            particlePositions[i*3+2] = (Math.random() - 0.5) * 30;
+        }
+        particleGeometry.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particleMat = new THREE.PointsMaterial({ color: 0x88aaff, size: 0.05, transparent: true, opacity: 0.5 });
+        const particles = new THREE.Points(particleGeometry, particleMat);
+        scene.add(particles);
+        
+        // --- State Management & Socket Events ---
+        let currentState = null;
+        
+        function updateUIFromState(state) {
+            currentState = state;
+            
+            // Update status card
+            const statusCard = document.getElementById('statusText');
+            const hazardDiv = document.getElementById('hazardLevel');
+            const workerCountDiv = document.getElementById('workerCount');
+            const drillDiv = document.getElementById('drillStatus');
+            
+            if (state.status === 'Safe') {
+                statusCard.innerHTML = '🟢 SAFE';
+                statusCard.className = 'status-safe';
+            } else {
+                statusCard.innerHTML = '🟡 DRILL ACTIVE';
+                statusCard.className = 'status-warning';
+            }
+            
+            hazardDiv.innerHTML = `${state.hazard_level} - ${state.hazard_level === 'GREEN' ? 'Low Risk' : 'Caution'}`;
+            workerCountDiv.innerHTML = `👷 Workers: ${state.workers.length}`;
+            drillDiv.innerHTML = `🎯 Drill: ${state.drill_mode ? 'ACTIVE' : 'OFF'}`;
+            
+            // Update safe zone occupancy colors
+            state.safe_zones.forEach(zone => {
+                const sz = safeZones[zone.id];
+                if (sz) {
+                    sz.currentOccupancy = zone.current_occupancy;
+                    // Change platform color intensity based on occupancy
+                    const intensity = 0.2 + (zone.current_occupancy / zone.capacity) * 0.3;
+                    sz.mesh.material.emissiveIntensity = intensity;
+                    
+                    // Update label to show occupancy
+                    if (sz.label.element) {
+                        sz.label.element.textContent = `${zone.name} (${zone.current_occupancy}/${zone.capacity})`;
+                    }
+                }
+            });
+            
+            // Update workers
+            updateWorkerPositionsFromState(state);
+            
+            // Update last event
+            if (state.event_log && state.event_log.length > 0) {
+                const lastEvent = state.event_log[0];
+                document.getElementById('lastEvent').innerHTML = `📋 Last: ${lastEvent.event_type}`;
+            }
+        }
+        
+        socket.on('environment_update', (update) => {
+            if (update.data) {
+                updateUIFromState(update.data);
+            }
+        });
+        
+        // Initial fetch
+        fetch('/api/state')
+            .then(res => res.json())
+            .then(data => updateUIFromState(data));
+        
+        // --- Command Functions ---
+        window.executeCommand = async function() {
+            const quickCmd = document.getElementById('quickCommand').value;
+            const customCmd = document.getElementById('customCommand').value;
+            
+            let command, params = {};
+            
+            if (customCmd) {
+                if (customCmd.includes(':')) {
+                    // Parse key:value format
+                    const parts = customCmd.split(',');
+                    const firstPart = parts[0].split(':');
+                    command = firstPart[0];
+                    if (firstPart[1]) params[firstPart[1].split(':')[0]] = firstPart[1];
+                    for (let i = 1; i < parts.length; i++) {
+                        const [key, val] = parts[i].split(':');
+                        if (key && val) params[key.trim()] = val.trim();
+                    }
+                } else if (customCmd.startsWith('{')) {
+                    const parsed = JSON.parse(customCmd);
+                    command = parsed.command;
+                    params = parsed.params || {};
+                } else {
+                    command = customCmd;
+                }
+            } else {
+                const parts = quickCmd.split(':');
+                command = parts[0];
+                for (let i = 1; i < parts.length; i += 2) {
+                    if (parts[i+1]) params[parts[i]] = parts[i+1];
+                }
+            }
+            
+            try {
+                const response = await fetch('/api/command', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ command, params })
+                });
+                const result = await response.json();
+                document.getElementById('cmdResult').innerHTML = `✅ ${command}: ${JSON.stringify(result).substring(0, 80)}...`;
+                setTimeout(() => {
+                    document.getElementById('cmdResult').innerHTML = '';
+                }, 3000);
+            } catch (err) {
+                document.getElementById('cmdResult').innerHTML = `❌ Error: ${err.message}`;
+            }
+        };
+        window.gatherAllWorkers = async function() {
+    // Show popup to select which safe zone
+            const safeZoneId = prompt(
+                "Which safe zone should workers gather to?\n\n" +
+                "Available safe zones:\n" +
+                "• SZ-01 - North Exit (Capacity: 20)\n" +
+                "• SZ-02 - South Shelter (Capacity: 15)\n" +
+                "• SZ-03 - East Break Room (Capacity: 25)\n" +
+                "• SZ-04 - West Bunker (Capacity: 30)\n" +
+                "• SZ-05 - Control Room (Capacity: 10)\n\n" +
+                "Enter Safe Zone ID (e.g., SZ-01):"
+            );
+    
+            if (!safeZoneId) return;
+    
+            try {
+                const response = await fetch('/api/command', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        command: 'gather_all_to_safe_zone', 
+                        params: { safe_zone_id: safeZoneId } 
+                    })
+                });
+                const result = await response.json();
+        
+                if (result.error) {
+                    alert(`❌ Error: ${result.error}`);
+                } else if (result.response) {
+                    alert(`✅ ${result.response.message}`);
+                }
+        
+                document.getElementById('cmdResult').innerHTML = `👥 GATHER: ${JSON.stringify(result).substring(0, 100)}...`;
+                    setTimeout(() => {
+                    document.getElementById('cmdResult').innerHTML = '';
+                }, 3000);
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            }
+        };
+        
+        window.quickCommand = function(command, paramsStr = '') {
+            document.getElementById('quickCommand').value = command + (paramsStr ? ':' + paramsStr : '');
+            document.getElementById('customCommand').value = '';
+            executeCommand();
+        };
+        
+        window.resetCamera = function() {
+            camera.position.set(15, 12, 20);
+            controls.target.set(0, 0, 0);
+            controls.update();
+        };
+        
+        // Animate particles
+        function animateParticles() {
+            particles.rotation.y += 0.001;
+            particles.rotation.x += 0.0005;
+        }
+        
+        // --- Animation Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            animateWorkerMovement();
+            animateParticles();
+            
+            controls.update(); // Only needed if damping or autoRotate
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        
+        animate();
+        
+        // Handle window resize
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        console.log('3D Environment Loaded!');
+    </script>
+</body>
+</html>
